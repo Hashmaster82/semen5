@@ -1,0 +1,151 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://ui/prologue.gd" id="1_prologue"]
+[ext_resource type="VideoStream" path="res://assets/prologue/crack_in_the_glow.ogv" id="2_video"]
+[ext_resource type="Texture2D" path="res://assets/gallery/tower_gallery.png" id="3_gallery"]
+
+[sub_resource type="SystemFont" id="Font_Body"]
+font_names = PackedStringArray("Palatino Linotype", "Book Antiqua", "Georgia", "Noto Serif")
+
+[sub_resource type="SystemFont" id="Font_Story"]
+font_names = PackedStringArray("Gabriola", "Palatino Linotype", "Georgia", "Noto Serif")
+
+[sub_resource type="StyleBoxFlat" id="Style_Title"]
+content_margin_left = 10.0
+content_margin_top = 3.5
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.075, 0.054, 0.112, 0.88)
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.77, 0.57, 0.37, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="Style_Skip"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+bg_color = Color(0.075, 0.054, 0.112, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.77, 0.57, 0.37, 0.72)
+
+[sub_resource type="StyleBoxFlat" id="Style_SkipHover"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+bg_color = Color(0.33, 0.217, 0.25, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.94, 0.73, 0.48, 1)
+
+[sub_resource type="StyleBoxFlat" id="Style_SkipFocus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.94, 0.73, 0.48, 1)
+expand_margin_left = 1.0
+expand_margin_top = 1.0
+expand_margin_right = 1.0
+expand_margin_bottom = 1.0
+
+[node name="Prologue" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_prologue")
+
+[node name="Black" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.016, 0.012, 0.027, 1)
+
+[node name="Video" type="VideoStreamPlayer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stream = ExtResource("2_video")
+expand = true
+buffering_msec = 400
+
+[node name="Skip" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -54.5
+offset_top = 8.0
+offset_right = 38.5
+offset_bottom = 27.0
+grow_horizontal = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.99, 0.94, 0.85, 1)
+theme_override_styles/normal = SubResource("Style_Skip")
+theme_override_styles/hover = SubResource("Style_SkipHover")
+theme_override_styles/pressed = SubResource("Style_SkipHover")
+theme_override_styles/focus = SubResource("Style_SkipFocus")
+text = "Пропустить  [Esc]"
+scale = Vector2(0.5, 0.5)
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="GalleryTitle" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Gallery" type="TextureRect" parent="GalleryTitle"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+modulate = Color(0.71, 0.66, 0.81, 1)
+texture_filter = 1
+texture = ExtResource("3_gallery")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Center" type="CenterContainer" parent="GalleryTitle"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="GalleryTitle/Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Style_Title")
+
+[node name="Title" type="Label" parent="GalleryTitle/Center/Card"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.94, 0.85, 1)
+theme_override_fonts/font = SubResource("Font_Story")
+theme_override_font_sizes/font_size = 12
+text = "Галерея королевской башни"
+horizontal_alignment = 1

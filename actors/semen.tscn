@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://actors/semen.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/hd/semen.tres" id="2_frames"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(40, 22)
+
+[node name="Semen" type="CharacterBody2D"]
+collision_layer = 2
+floor_snap_length = 3.0
+texture_filter = 1
+script = ExtResource("1_script")
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -11)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -23)
+scale = Vector2(0.25, 0.25)
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+autoplay = "idle"

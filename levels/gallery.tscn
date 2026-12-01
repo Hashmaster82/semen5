@@ -1,0 +1,798 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/gallery.gd" id="gallery"]
+[ext_resource type="Script" path="res://levels/gallery_rhythm.gd" id="rhythm"]
+[ext_resource type="PackedScene" path="res://actors/semen.tscn" id="cat"]
+[ext_resource type="Texture2D" path="res://assets/gallery/tower_gallery.png" id="panorama"]
+[ext_resource type="Texture2D" path="res://assets/gallery/stone.png" id="stone"]
+[ext_resource type="Texture2D" path="res://assets/gallery/table.png" id="table"]
+[ext_resource type="Texture2D" path="res://assets/gallery/chair.png" id="chair"]
+[ext_resource type="Texture2D" path="res://assets/gallery/bench.png" id="bench"]
+[ext_resource type="Texture2D" path="res://assets/gallery/bridge.png" id="bridge"]
+[ext_resource type="Texture2D" path="res://assets/gallery/lamp.png" id="lamp"]
+[ext_resource type="Texture2D" path="res://assets/gallery/diamond.png" id="diamond"]
+[ext_resource type="Texture2D" path="res://assets/gallery/saucer.png" id="saucer"]
+[ext_resource type="Texture2D" path="res://assets/gallery/plate.png" id="plate"]
+[ext_resource type="Texture2D" path="res://assets/gallery/winch.png" id="winch"]
+[ext_resource type="Texture2D" path="res://assets/gallery/walnut.png" id="walnut"]
+[ext_resource type="Texture2D" path="res://assets/gallery/echo_valley.png" id="valley"]
+[ext_resource type="AudioStream" path="res://assets/gallery/purr.wav" id="purr"]
+[ext_resource type="AudioStream" path="res://assets/garden/star_chime.wav" id="chime"]
+[ext_resource type="AudioStream" path="res://assets/garden/window_release.wav" id="latch"]
+[ext_resource type="AudioStream" path="res://assets/garden/courage_found.wav" id="takeoff"]
+[ext_resource type="AudioStream" path="res://assets/gallery/gallery_theme.ogg" id="music"]
+
+[sub_resource type="RectangleShape2D" id="Walkway"]
+size = Vector2(1135, 22)
+
+[sub_resource type="RectangleShape2D" id="Chair"]
+size = Vector2(62, 10)
+
+[sub_resource type="RectangleShape2D" id="Table"]
+size = Vector2(127, 10)
+
+[sub_resource type="RectangleShape2D" id="Bench"]
+size = Vector2(121, 10)
+
+[sub_resource type="RectangleShape2D" id="Practice"]
+size = Vector2(144, 13)
+
+[sub_resource type="RectangleShape2D" id="LowerStep"]
+size = Vector2(112, 10)
+
+[sub_resource type="RectangleShape2D" id="UpperStep"]
+size = Vector2(74, 10)
+
+[sub_resource type="RectangleShape2D" id="LedgeA"]
+size = Vector2(92, 12)
+
+[sub_resource type="RectangleShape2D" id="LedgeB"]
+size = Vector2(97, 12)
+
+[sub_resource type="RectangleShape2D" id="NearBank"]
+size = Vector2(128, 20)
+
+[sub_resource type="RectangleShape2D" id="Bridge"]
+size = Vector2(216, 13)
+
+[sub_resource type="RectangleShape2D" id="FarBank"]
+size = Vector2(430, 20)
+
+[sub_resource type="RectangleShape2D" id="WalnutDeck"]
+size = Vector2(68, 10)
+
+[sub_resource type="RectangleShape2D" id="Boundary"]
+size = Vector2(20, 500)
+
+[sub_resource type="Gradient" id="LampGlow"]
+offsets = PackedFloat32Array(0, 0.36, 1)
+colors = PackedColorArray(1, 0.58, 0.24, 0.46, 0.97, 0.43, 0.19, 0.17, 1, 0.36, 0.13, 0)
+
+[sub_resource type="GradientTexture2D" id="LampLight"]
+gradient = SubResource("LampGlow")
+width = 144
+height = 144
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="SystemFont" id="Font_Body"]
+font_names = PackedStringArray("Palatino Linotype", "Book Antiqua", "Georgia", "Noto Serif")
+
+[sub_resource type="SystemFont" id="Font_Story"]
+font_names = PackedStringArray("Gabriola", "Palatino Linotype", "Georgia", "Noto Serif")
+
+[sub_resource type="StyleBoxFlat" id="InkPanel"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.075, 0.054, 0.112, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_color = Color(0.77, 0.57, 0.37, 0.72)
+
+[sub_resource type="StyleBoxFlat" id="HintPanel"]
+content_margin_left = 7.0
+content_margin_top = 2.0
+content_margin_right = 7.0
+content_margin_bottom = 2.0
+bg_color = Color(0.075, 0.054, 0.112, 0.88)
+border_width_top = 1
+border_color = Color(0.66, 0.51, 0.37, 0.55)
+
+[sub_resource type="StyleBoxFlat" id="ActionButton"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.20, 0.134, 0.172, 0.93)
+border_width_bottom = 1
+border_color = Color(0.77, 0.57, 0.37, 0.72)
+
+[sub_resource type="StyleBoxFlat" id="ActionHover"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.33, 0.217, 0.25, 0.96)
+border_width_bottom = 1
+border_color = Color(0.94, 0.73, 0.48, 1)
+
+[sub_resource type="StyleBoxFlat" id="ActionFocus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.94, 0.73, 0.48, 1)
+
+[node name="Gallery" type="Node2D"]
+texture_filter = 1
+script = ExtResource("gallery")
+
+[node name="Backdrop" type="CanvasLayer" parent="."]
+layer = -2
+
+[node name="Panorama" type="Sprite2D" parent="Backdrop"]
+position = Vector2(0, -20)
+texture = ExtResource("panorama")
+centered = false
+
+[node name="Architecture" type="Node2D" parent="."]
+
+[node name="Walkway1" type="Sprite2D" parent="Architecture"]
+position = Vector2(0, 302)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Walkway2" type="Sprite2D" parent="Architecture"]
+position = Vector2(150, 302)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Walkway3" type="Sprite2D" parent="Architecture"]
+position = Vector2(300, 302)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Walkway4" type="Sprite2D" parent="Architecture"]
+position = Vector2(450, 302)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Walkway5" type="Sprite2D" parent="Architecture"]
+position = Vector2(600, 302)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Walkway6" type="Sprite2D" parent="Architecture"]
+position = Vector2(750, 302)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Walkway7" type="Sprite2D" parent="Architecture"]
+position = Vector2(900, 302)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Walkway8" type="Sprite2D" parent="Architecture"]
+position = Vector2(1050, 302)
+scale = Vector2(0.57, 1)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="SillSupport" type="Sprite2D" parent="Architecture"]
+position = Vector2(539, 195)
+scale = Vector2(0.81, 2.17)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="SillFoot" type="Sprite2D" parent="Architecture"]
+position = Vector2(535, 276)
+scale = Vector2(0.87, 0.62)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="ReturnStepSupport" type="Sprite2D" parent="Architecture"]
+position = Vector2(678, 227)
+scale = Vector2(0.31, 1.55)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="FirstSupport" type="Sprite2D" parent="Architecture"]
+position = Vector2(746, 208)
+scale = Vector2(0.46, 1.92)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="SecondSupport" type="Sprite2D" parent="Architecture"]
+position = Vector2(898, 186)
+scale = Vector2(0.4, 2.37)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="NearBridgeWall" type="Sprite2D" parent="Architecture"]
+position = Vector2(1006, 224)
+scale = Vector2(0.85, 1.61)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="NearBridgeFoot" type="Sprite2D" parent="Architecture"]
+position = Vector2(1006, 293)
+scale = Vector2(0.85, 0.47)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="EastWall1" type="Sprite2D" parent="Architecture"]
+position = Vector2(1346, 229)
+scale = Vector2(1, 2)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="EastDeck1" type="Sprite2D" parent="Architecture"]
+position = Vector2(1346, 199)
+scale = Vector2(1, 0.78)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="EastWall2" type="Sprite2D" parent="Architecture"]
+position = Vector2(1495, 229)
+scale = Vector2(1, 2)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="EastDeck2" type="Sprite2D" parent="Architecture"]
+position = Vector2(1495, 199)
+scale = Vector2(1, 0.78)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="EastWall3" type="Sprite2D" parent="Architecture"]
+position = Vector2(1644, 229)
+scale = Vector2(0.88, 2)
+self_modulate = Color(0.43, 0.39, 0.55, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="EastDeck3" type="Sprite2D" parent="Architecture"]
+position = Vector2(1644, 199)
+scale = Vector2(0.88, 0.78)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="Sill" type="Sprite2D" parent="Architecture"]
+position = Vector2(526, 165)
+scale = Vector2(0.96, 0.68)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="ReturnStep" type="Sprite2D" parent="Architecture"]
+position = Vector2(668, 253)
+scale = Vector2(0.74, 0.53)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="UpperReturnStep" type="Sprite2D" parent="Architecture"]
+position = Vector2(652, 210)
+scale = Vector2(0.49, 0.44)
+self_modulate = Color(0.65, 0.59, 0.76, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="FirstLedge" type="Sprite2D" parent="Architecture"]
+position = Vector2(734, 189)
+scale = Vector2(0.62, 0.63)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="SecondLedge" type="Sprite2D" parent="Architecture"]
+position = Vector2(879, 159)
+scale = Vector2(0.65, 0.63)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="NearDeck" type="Sprite2D" parent="Architecture"]
+position = Vector2(1006, 200)
+scale = Vector2(0.85, 0.61)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("stone")
+centered = false
+
+[node name="TeaTable" type="Sprite2D" parent="Architecture"]
+position = Vector2(203, 183)
+scale = Vector2(1.03, 1.54)
+texture = ExtResource("table")
+centered = false
+
+[node name="Chair" type="Sprite2D" parent="Architecture"]
+position = Vector2(103, 194)
+scale = Vector2(1.21, 1.11)
+texture = ExtResource("chair")
+centered = false
+
+[node name="Bench" type="Sprite2D" parent="Architecture"]
+position = Vector2(362, 214)
+scale = Vector2(0.95, 1.87)
+texture = ExtResource("bench")
+centered = false
+
+[node name="SillLamp" type="Sprite2D" parent="Architecture"]
+position = Vector2(548, 66)
+scale = Vector2(0.82, 0.83)
+texture = ExtResource("lamp")
+centered = false
+
+[node name="BridgeLamp" type="Sprite2D" parent="Architecture"]
+position = Vector2(1016, 104)
+scale = Vector2(0.82, 0.83)
+texture = ExtResource("lamp")
+centered = false
+
+[node name="ParapetLamp" type="Sprite2D" parent="Architecture"]
+position = Vector2(1431, 101)
+scale = Vector2(0.82, 0.83)
+texture = ExtResource("lamp")
+centered = false
+
+[node name="Diamond" type="Sprite2D" parent="Architecture"]
+position = Vector2(367, 22)
+scale = Vector2(1.04, 1.04)
+self_modulate = Color(0.87, 0.82, 1, 1)
+texture = ExtResource("diamond")
+centered = false
+
+[node name="Winch" type="Sprite2D" parent="Architecture"]
+position = Vector2(1356, 156)
+scale = Vector2(0.64, 0.64)
+texture = ExtResource("winch")
+centered = false
+
+[node name="Lighting" type="Node2D" parent="."]
+
+[node name="TeaLight" type="Sprite2D" parent="Lighting"]
+position = Vector2(266, 196)
+scale = Vector2(1.17, 0.74)
+self_modulate = Color(1, 0.9, 0.86, 0.6)
+texture = SubResource("LampLight")
+
+[node name="SillLight" type="Sprite2D" parent="Lighting"]
+position = Vector2(563, 87)
+scale = Vector2(1.16, 1.11)
+self_modulate = Color(1, 0.88, 0.8, 0.85)
+texture = SubResource("LampLight")
+
+[node name="BridgeLight" type="Sprite2D" parent="Lighting"]
+position = Vector2(1030, 126)
+scale = Vector2(0.95, 1.01)
+self_modulate = Color(1, 0.86, 0.79, 0.81)
+texture = SubResource("LampLight")
+
+[node name="EastLight" type="Sprite2D" parent="Lighting"]
+position = Vector2(1443, 124)
+scale = Vector2(1.02, 1.03)
+self_modulate = Color(1, 0.86, 0.79, 0.82)
+texture = SubResource("LampLight")
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="Walkway" type="StaticBody2D" parent="Platforms"]
+position = Vector2(567.5, 313)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/Walkway"]
+shape = SubResource("Walkway")
+
+[node name="Chair" type="StaticBody2D" parent="Platforms"]
+position = Vector2(149, 255)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/Chair"]
+shape = SubResource("Chair")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="Table" type="StaticBody2D" parent="Platforms"]
+position = Vector2(268, 210)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/Table"]
+shape = SubResource("Table")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="Bench" type="StaticBody2D" parent="Platforms"]
+position = Vector2(426, 222)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/Bench"]
+shape = SubResource("Bench")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="Practice" type="StaticBody2D" parent="Platforms"]
+position = Vector2(598, 171.5)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/Practice"]
+shape = SubResource("Practice")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="LowerStep" type="StaticBody2D" parent="Platforms"]
+position = Vector2(724, 258)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/LowerStep"]
+shape = SubResource("LowerStep")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="UpperStep" type="StaticBody2D" parent="Platforms"]
+position = Vector2(689, 215)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/UpperStep"]
+shape = SubResource("UpperStep")
+one_way_collision = true
+one_way_collision_margin = 5.0
+
+[node name="LedgeA" type="StaticBody2D" parent="Platforms"]
+position = Vector2(780, 195)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/LedgeA"]
+shape = SubResource("LedgeA")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="LedgeB" type="StaticBody2D" parent="Platforms"]
+position = Vector2(927.5, 165)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/LedgeB"]
+shape = SubResource("LedgeB")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="NearBank" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1070, 210)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/NearBank"]
+shape = SubResource("NearBank")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="FarBank" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1561, 210)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/FarBank"]
+shape = SubResource("FarBank")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="WalnutDeck" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1586, 169)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/WalnutDeck"]
+shape = SubResource("WalnutDeck")
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="WestWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(-10, 150)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/WestWall"]
+shape = SubResource("Boundary")
+
+[node name="EastWall" type="StaticBody2D" parent="Platforms"]
+position = Vector2(1786, 150)
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/EastWall"]
+shape = SubResource("Boundary")
+
+[node name="Bridge" type="AnimatableBody2D" parent="."]
+position = Vector2(1241, 272)
+sync_to_physics = false
+
+[node name="Deck" type="Sprite2D" parent="Bridge"]
+position = Vector2(-108, -11)
+scale = Vector2(1.235, 0.98)
+texture = ExtResource("bridge")
+centered = false
+
+[node name="Collision" type="CollisionShape2D" parent="Bridge"]
+position = Vector2(0, 6.5)
+shape = SubResource("Bridge")
+disabled = true
+one_way_collision = true
+one_way_collision_margin = 5
+
+[node name="PracticePlate" type="Marker2D" parent="."]
+position = Vector2(620, 165)
+
+[node name="Brass" type="Sprite2D" parent="PracticePlate"]
+position = Vector2(-30, -12)
+scale = Vector2(0.55, 0.51)
+texture = ExtResource("plate")
+centered = false
+
+[node name="Cue" type="Node2D" parent="PracticePlate"]
+z_index = 3
+script = ExtResource("rhythm")
+
+[node name="BridgePlate" type="Marker2D" parent="."]
+position = Vector2(1087, 200)
+
+[node name="Brass" type="Sprite2D" parent="BridgePlate"]
+position = Vector2(-30, -12)
+scale = Vector2(0.55, 0.51)
+texture = ExtResource("plate")
+centered = false
+
+[node name="Cue" type="Node2D" parent="BridgePlate"]
+z_index = 3
+script = ExtResource("rhythm")
+
+[node name="Saucer" type="Marker2D" parent="."]
+position = Vector2(285, 199)
+
+[node name="Porcelain" type="Sprite2D" parent="Saucer"]
+position = Vector2(-17, -7)
+scale = Vector2(0.36, 0.4)
+texture = ExtResource("saucer")
+centered = false
+
+[node name="Cue" type="Node2D" parent="Saucer"]
+z_index = 3
+script = ExtResource("rhythm")
+show_progress = false
+center_height = 12
+
+[node name="EastParapet" type="Marker2D" parent="."]
+position = Vector2(1382, 200)
+
+[node name="BoardingPoint" type="Marker2D" parent="."]
+position = Vector2(1586, 164)
+
+[node name="Walnut" type="Sprite2D" parent="."]
+position = Vector2(1586, 186)
+scale = Vector2(1, 0.89)
+texture = ExtResource("walnut")
+
+[node name="Katya" type="Sprite2D" parent="."]
+position = Vector2(276, 302)
+centered = false
+
+[node name="Semen" parent="." instance=ExtResource("cat")]
+position = Vector2(92, 301)
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(288, 162)
+
+[node name="PurrSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("purr")
+volume_db = -12.0
+
+[node name="Chime" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("chime")
+volume_db = -18.0
+
+[node name="Latch" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("latch")
+volume_db = -17.0
+
+[node name="DepartureSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("takeoff")
+volume_db = -18.0
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+volume_db = -13.0
+autoplay = true
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+volume_db = -2.0
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 4
+
+[node name="HUD" type="Control" parent="Overlay"]
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Header" type="PanelContainer" parent="Overlay/HUD"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 232.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("InkPanel")
+scale = Vector2(0.5, 0.5)
+
+[node name="Content" type="VBoxContainer" parent="Overlay/HUD/Header"]
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Overlay/HUD/Header/Content"]
+theme_override_colors/font_color = Color(0.94, 0.73, 0.48, 1)
+theme_override_font_sizes/font_size = 12
+text = "Галерея королевской башни"
+theme_override_fonts/font = SubResource("Font_Story")
+
+[node name="Objective" type="Label" parent="Overlay/HUD/Header/Content"]
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.99, 0.94, 0.85, 1)
+text = "Доберись до тёплого подоконника"
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="MenuHint" type="PanelContainer" parent="Overlay/HUD"]
+offset_left = 542.0
+offset_top = 8.0
+offset_right = 594.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HintPanel")
+scale = Vector2(0.5, 0.5)
+
+[node name="Text" type="Label" parent="Overlay/HUD/MenuHint"]
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.87, 0.79, 0.89, 1)
+theme_override_font_sizes/font_size = 9
+text = "Esc  Меню"
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Dialogue" type="PanelContainer" parent="Overlay/HUD"]
+offset_left = 8.0
+offset_top = 41.0
+offset_right = 263.0
+offset_bottom = 85.0
+visible = false
+mouse_filter = 2
+theme_override_styles/panel = SubResource("InkPanel")
+grow_vertical = 1
+scale = Vector2(0.5, 0.5)
+
+[node name="Line" type="VBoxContainer" parent="Overlay/HUD/Dialogue"]
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Speaker" type="Label" parent="Overlay/HUD/Dialogue/Line"]
+theme_override_colors/font_color = Color(0.94, 0.73, 0.48, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_fonts/font = SubResource("Font_Story")
+text = ""
+
+[node name="Caption" type="Label" parent="Overlay/HUD/Dialogue/Line"]
+autowrap_mode = 3
+text = ""
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.99, 0.94, 0.85, 1)
+visible_characters_behavior = 1
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Hint" type="PanelContainer" parent="Overlay/HUD"]
+offset_left = 8.0
+offset_top = 29.0
+offset_right = 252.0
+offset_bottom = 47.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HintPanel")
+scale = Vector2(0.5, 0.5)
+
+[node name="Text" type="Label" parent="Overlay/HUD/Hint"]
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 10
+text = "A D / ← →  ·  Движение     /     Пробел  ·  Прыжок"
+theme_override_colors/font_color = Color(0.99, 0.94, 0.85, 1)
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Arrival" type="Control" parent="Overlay"]
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="Landscape" type="TextureRect" parent="Overlay/Arrival"]
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("valley")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Card" type="PanelContainer" parent="Overlay/Arrival"]
+offset_left = 14.0
+offset_top = 241.0
+offset_right = 250.0
+offset_bottom = 287.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("InkPanel")
+scale = Vector2(0.5, 0.5)
+
+[node name="Story" type="VBoxContainer" parent="Overlay/Arrival/Card"]
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="Overlay/Arrival/Card/Story"]
+theme_override_colors/font_color = Color(0.94, 0.73, 0.48, 1)
+theme_override_font_sizes/font_size = 20
+text = "Долина Эха"
+theme_override_fonts/font = SubResource("Font_Story")
+
+[node name="Description" type="Label" parent="Overlay/Arrival/Card/Story"]
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.99, 0.94, 0.85, 1)
+text = "Катя и Семён добрались до долины."
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Actions" type="HBoxContainer" parent="Overlay/Arrival"]
+offset_left = 14.0
+offset_top = 269.0
+offset_right = 270.0
+offset_bottom = 293.0
+theme_override_constants/separation = 6
+scale = Vector2(0.5, 0.5)
+
+[node name="Continue" type="Button" parent="Overlay/Arrival/Actions"]
+theme_override_colors/font_color = Color(1, 0.93, 0.76, 1)
+theme_override_styles/normal = SubResource("ActionButton")
+theme_override_styles/hover = SubResource("ActionHover")
+theme_override_styles/pressed = SubResource("ActionHover")
+theme_override_styles/focus = SubResource("ActionFocus")
+text = "В Долину Эха"
+theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Replay" type="Button" parent="Overlay/Arrival/Actions"]
+theme_override_colors/font_color = Color(0.98, 0.93, 0.96, 1)
+theme_override_styles/normal = SubResource("ActionButton")
+theme_override_styles/hover = SubResource("ActionHover")
+theme_override_styles/pressed = SubResource("ActionHover")
+theme_override_styles/focus = SubResource("ActionFocus")
+text = "Пройти галерею снова"
+theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Menu" type="Button" parent="Overlay/Arrival/Actions"]
+theme_override_colors/font_color = Color(0.98, 0.93, 0.96, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("ActionButton")
+theme_override_styles/hover = SubResource("ActionHover")
+theme_override_styles/pressed = SubResource("ActionHover")
+theme_override_styles/focus = SubResource("ActionFocus")
+text = "В главное меню"
+theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Fade" type="ColorRect" parent="Overlay"]
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.043, 0.027, 0.074, 1)

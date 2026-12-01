@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://display/game_display.gd" id="1_display"]
+
+[node name="GameDisplay" type="SubViewportContainer"]
+texture_filter = 1
+stretch = true
+script = ExtResource("1_display")
+
+[node name="GameView" type="SubViewport" parent="."]
+disable_3d = true
+canvas_item_default_texture_filter = 0
+snap_2d_transforms_to_pixel = true
+gui_embed_subwindows = true
+audio_listener_enable_2d = true
+size = Vector2i(1152, 648)
+size_2d_override = Vector2i(576, 324)
+size_2d_override_stretch = true
