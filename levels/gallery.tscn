@@ -21,6 +21,8 @@
 [ext_resource type="AudioStream" path="res://assets/garden/window_release.wav" id="latch"]
 [ext_resource type="AudioStream" path="res://assets/garden/courage_found.wav" id="takeoff"]
 [ext_resource type="AudioStream" path="res://assets/gallery/gallery_theme.ogg" id="music"]
+[ext_resource type="VideoStream" path="res://assets/echo_valley/chapter_opening.ogv" id="valley_film"]
+[ext_resource type="Texture2D" path="res://assets/echo_valley/chapter_opening_end.png" id="valley_film_end"]
 
 [sub_resource type="RectangleShape2D" id="Walkway"]
 size = Vector2(1135, 22)
@@ -91,6 +93,14 @@ bg_color = Color(0.075, 0.054, 0.112, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_color = Color(0.77, 0.57, 0.37, 0.72)
+
+[sub_resource type="StyleBoxFlat" id="ArrivalFilmFrame"]
+bg_color = Color(0.075, 0.054, 0.112, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.77, 0.57, 0.37, 0.82)
 
 [sub_resource type="StyleBoxFlat" id="HintPanel"]
 content_margin_left = 7.0
@@ -603,7 +613,7 @@ volume_db = -18.0
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("music")
-volume_db = -13.0
+volume_db = -20.0
 autoplay = true
 
 [node name="Voice" type="AudioStreamPlayer" parent="."]
@@ -725,14 +735,20 @@ texture = ExtResource("valley")
 expand_mode = 1
 stretch_mode = 6
 
+[node name="Shade" type="ColorRect" parent="Overlay/Arrival"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.075, 0.054, 0.112, 0.46)
+
 [node name="Card" type="PanelContainer" parent="Overlay/Arrival"]
-offset_left = 14.0
-offset_top = 241.0
-offset_right = 250.0
-offset_bottom = 287.0
+offset_left = 18.0
+offset_top = 76.0
+offset_right = 207.0
+offset_bottom = 146.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("InkPanel")
-scale = Vector2(0.5, 0.5)
 
 [node name="Story" type="VBoxContainer" parent="Overlay/Arrival/Card"]
 mouse_filter = 2
@@ -740,23 +756,23 @@ theme_override_constants/separation = 3
 
 [node name="Title" type="Label" parent="Overlay/Arrival/Card/Story"]
 theme_override_colors/font_color = Color(0.94, 0.73, 0.48, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 33
 text = "Долина Эха"
 theme_override_fonts/font = SubResource("Font_Story")
 
 [node name="Description" type="Label" parent="Overlay/Arrival/Card/Story"]
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.99, 0.94, 0.85, 1)
-text = "Катя и Семён добрались до долины."
+text = "Катя и Семён отправляются на поиски первой ноты Света."
+autowrap_mode = 2
 theme_override_fonts/font = SubResource("Font_Body")
 
-[node name="Actions" type="HBoxContainer" parent="Overlay/Arrival"]
-offset_left = 14.0
-offset_top = 269.0
-offset_right = 270.0
-offset_bottom = 293.0
+[node name="Actions" type="VBoxContainer" parent="Overlay/Arrival"]
+offset_left = 18.0
+offset_top = 165.0
+offset_right = 207.0
+offset_bottom = 251.0
 theme_override_constants/separation = 6
-scale = Vector2(0.5, 0.5)
 
 [node name="Continue" type="Button" parent="Overlay/Arrival/Actions"]
 theme_override_colors/font_color = Color(1, 0.93, 0.76, 1)
@@ -787,6 +803,48 @@ theme_override_styles/pressed = SubResource("ActionHover")
 theme_override_styles/focus = SubResource("ActionFocus")
 text = "В главное меню"
 theme_override_fonts/font = SubResource("Font_Body")
+
+[node name="Film" type="Panel" parent="Overlay/Arrival"]
+texture_filter = 2
+offset_left = 224.0
+offset_top = 55.0
+offset_right = 556.0
+offset_bottom = 269.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ArrivalFilmFrame")
+
+[node name="Video" type="VideoStreamPlayer" parent="Overlay/Arrival/Film"]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 326.0
+offset_bottom = 186.0
+mouse_filter = 2
+stream = ExtResource("valley_film")
+expand = true
+
+[node name="Poster" type="TextureRect" parent="Overlay/Arrival/Film"]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 326.0
+offset_bottom = 186.0
+mouse_filter = 2
+texture = ExtResource("valley_film_end")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Playback" type="Button" parent="Overlay/Arrival/Film"]
+offset_left = 218.0
+offset_top = 190.0
+offset_right = 326.0
+offset_bottom = 209.0
+theme_override_colors/font_color = Color(1, 0.93, 0.76, 1)
+theme_override_styles/normal = SubResource("ActionButton")
+theme_override_styles/hover = SubResource("ActionHover")
+theme_override_styles/pressed = SubResource("ActionHover")
+theme_override_styles/focus = SubResource("ActionFocus")
+theme_override_fonts/font = SubResource("Font_Body")
+theme_override_font_sizes/font_size = 11
+text = "Пауза"
 
 [node name="Fade" type="ColorRect" parent="Overlay"]
 anchors_preset = 15

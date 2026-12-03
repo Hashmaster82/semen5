@@ -7,8 +7,11 @@ const Surface = preload("res://levels/echo_valley_surface.gd")
 const PORTAL = preload("res://assets/echo_valley/ornate/portal.png")
 const FISSURE = preload("res://assets/echo_valley/fissure.png")
 const ROCK = preload("res://assets/echo_valley/resonant_rock.png")
+const STRIKING_STONE = preload("res://assets/echo_valley/ornate/striking_stone.png")
 const CHUTE = preload("res://assets/echo_valley/pebble_chute.png")
 const SHADOW = preload("res://assets/echo_valley/gray_shadow.png")
+const HINT_PANEL = preload("res://levels/echo_valley_hint_panel.tres")
+const HINT_FONT = preload("res://levels/echo_valley_hint_font.tres")
 const STONE := Color("372e47")
 const EDGE := Color("ab8999")
 const OCHRE := Color("e5bd8c")
@@ -37,13 +40,19 @@ var listening := false
 var listen_from := ZERO_POINT
 var listen_target := ZERO_POINT
 var trace_seen := false
-var near_source := ZERO_POINT
+var near_source := ZERO_POINT:
+	set(value):
+		if near_source == value:
+			return
+		near_source = value
+		_signs.queue_redraw()
 var secret_found := false
 var cloud_pressure := 1.0
 var binds := 0
 var katya_facing := 1.0
 
 var _art_material: ShaderMaterial
+var _signs: Node2D
 var _cloud_art: Sprite2D
 var _front_effects: Node2D
 var _reply_left := 0.0
@@ -67,6 +76,13 @@ func configure(data: Dictionary, rustle: Texture2D) -> void:
 	shader.code = CHROMA
 	_art_material = ShaderMaterial.new()
 	_art_material.shader = shader
+	_signs = Node2D.new()
+	# Keep wayfinding legible above the cave's trail lighting overlay.
+	_signs.z_index = 11
+	_signs.scale = Vector2(0.5, 0.5)
+	_signs.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_signs.draw.connect(_draw_signs)
+	add_child(_signs)
 	var detailed := room.has("art")
 	_build_ground()
 	for entry: Array in room.get("ledges", []):
@@ -216,11 +232,8 @@ func _place_details() -> void:
 		support.position = (start + finish) * 0.5 + Vector2(0, 12)
 		support.rotation = start.angle_to_point(finish)
 	for row: Array in room.get("sources", []):
-		var pebble := row.size() > 2
-		if pebble:
+		if row.size() > 2:
 			_add_art(CHUTE, Rect2(71, 39, 368, 306), row[0], Vector2(53, 37))
-		else:
-			_add_art(ROCK, Rect2(93, 93, 327, 196), row[0], Vector2(48, 25))
 
 
 func _add_art(texture: Texture2D, crop: Rect2, foot: Vector2, span: Vector2) -> Sprite2D:
@@ -249,21 +262,27 @@ func _update_cloud() -> void:
 
 
 func _build_ground() -> void:
+	var vertical: bool = room.get("vertical", false)
+	var base: Vector3i = room["ground"][0]
 	for interval: Vector3i in room["ground"]:
-		add_child(_solid(interval, room.get("ground_depth", 88.0)))
+		var shelf := vertical and interval != base
+		add_child(_solid(interval, 18.0 if shelf else room.get("ground_depth", 88.0), shelf))
 	for interval: Vector3i in room.get("catch_floor", []):
 		add_child(_solid(interval, 21))
 	var right: int = room["width"]
-	add_child(_solid(Vector3i(-38, 0, 55), 370))
-	add_child(_solid(Vector3i(right, right + 38, 55), 370))
+	var wall_top := -64 if vertical else 55
+	var wall_depth := base.z + 160 - wall_top if vertical else 370
+	add_child(_solid(Vector3i(-38, 0, wall_top), wall_depth))
+	add_child(_solid(Vector3i(right, right + 38, wall_top), wall_depth))
 
 
-func _solid(interval: Vector3i, depth: float) -> StaticBody2D:
+func _solid(interval: Vector3i, depth: float, one_way := false) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	var collision := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(interval.y - interval.x, depth)
 	collision.shape = shape
+	collision.one_way_collision = one_way
 	collision.position = shape.size * 0.5
 	body.position = Vector2(interval.x, interval.z)
 	body.add_child(collision)
@@ -327,10 +346,9 @@ func _draw() -> void:
 		_draw_source(line[0], line.size() > 2, line[1])
 	if room.has("branch"):
 		_draw_arch(room["branch"][0], false)
-	for label: Array in room.get("fork_labels", []):
-		_draw_sign(label[0], label[1], SILVER if label[1] == "К ноте" else OCHRE)
-	var last: Vector3i = room["ground"][-1]
-	_draw_arch(Vector2(last.y - 39, last.z), true)
+	if not room.get("vertical", false):
+		var last: Vector3i = room["ground"][-1]
+		_draw_arch(Vector2(last.y - 39, last.z), true)
 	for pulse in _waves:
 		_draw_wave(pulse)
 	if _guard_home != ZERO_POINT and not is_instance_valid(_guard_sprite):
@@ -376,32 +394,51 @@ func _draw_bindings() -> void:
 
 func _draw_rock(interval: Vector3i, depth: float) -> void:
 	var rect := Rect2(interval.x, interval.z, interval.y - interval.x, depth)
-	Surface.paint(self, rect)
+	if room.get("stone_undersides", false) or (room.get("vertical", false) and interval != room["ground"][0]):
+		Surface.paint_shelf(self, rect)
+	else:
+		Surface.paint(self, rect)
 
 
 func _draw_source(point: Vector2, pebble: bool, group: StringName) -> void:
-	var center := point - Vector2(0, 9)
-	var rim := OCHRE if near_source == point else EDGE
-	if not room.has("art"):
-		var shape := PackedVector2Array([center + Vector2(-17, 9), center + Vector2(-10, -3), center + Vector2(4, -8),
-			center + Vector2(12, -1), center + Vector2(18, 9)])
-		draw_colored_polygon(shape, STONE.lightened(0.15))
-		draw_polyline(shape, rim, 2.0)
-		draw_line(center + Vector2(-6, 6), center + Vector2(4, -5), OCHRE.darkened(0.25), 1.0)
-	if near_source == point or group == &"side" or group == &"main":
-		var name := "Жёлоб" if pebble else "Раскат"
+	if not pebble:
+		var size := Vector2(47, 38)
+		var active := wave_active(group)
+		var tint := Color(1.15, 1.08, 0.96) if near_source == point else Color.WHITE
+		draw_texture_rect(STRIKING_STONE, Rect2(point - Vector2(size.x * 0.5, size.y), size), false, tint)
+		if active or near_source == point:
+			for i in range(4):
+				var rise := fposmod(_age * (24.0 if active else 13.0) + i * 5.0, 20.0)
+				var spark := point + Vector2(-13.0 + 8.0 * i + sin(_age * 4.0 + i) * 2.0, -16.0 - rise)
+				draw_circle(spark.round(), 1.0, Color(OCHRE, sin(rise * PI / 20.0) * 0.72))
+
+func _draw_signs() -> void:
+	for label: Array in room.get("fork_labels", []):
+		_draw_sign(label[0], label[1], SILVER if label[1] == "К ноте" else Color("ffe4b5"))
+	for source: Array in room.get("sources", []):
+		var point: Vector2 = source[0]
+		var group: StringName = source[1]
+		if near_source != point and group != &"side" and group != &"main":
+			continue
+		var pebble := source.size() > 2
+		var message := "Жёлоб" if pebble else "Раскат"
 		if near_source == point:
-			name = "X  ·  " + name
-		_draw_sign(point - Vector2(0, 37 if pebble else 28), name, OCHRE)
+			message = "X  ·  " + message
+		_draw_sign(point - Vector2(0, 41 if pebble else 48), message, Color("ffe4b5"))
+	if room.has("chute"):
+		_draw_sign(room["chute"][2] - Vector2(0, 13), "Боковой жёлоб", Color("ffe4b5"))
 
 
 func _draw_sign(anchor: Vector2, message: String, tint: Color) -> void:
-	var font := ThemeDB.fallback_font
-	var width := ceilf(font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
-	var position := anchor.round() - Vector2(ceilf(width * 0.5), 0)
-	draw_rect(Rect2(position - Vector2(4, 12), Vector2(width + 8, 16)), Color("161327ea"))
-	draw_line(position + Vector2(-4, 4), position + Vector2(width + 4, 4), Color(tint, 0.62))
-	draw_string(font, position, message, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tint)
+	const FONT_SIZE := 22
+	var width := ceilf(HINT_FONT.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+	var baseline := (anchor * 2.0).round() - Vector2(ceilf(width * 0.5), 0)
+	var inset := HINT_PANEL.get_margin(SIDE_LEFT)
+	var height := 38.0
+	var text_center := (HINT_FONT.get_descent(FONT_SIZE) - HINT_FONT.get_ascent(FONT_SIZE)) * 0.5
+	var top_left := baseline + Vector2(-inset, roundf(text_center - height * 0.5))
+	_signs.draw_style_box(HINT_PANEL, Rect2(top_left, Vector2(width + inset * 2.0, height)))
+	_signs.draw_string(HINT_FONT, baseline, message, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, tint)
 
 
 func _draw_arch(point: Vector2, exit: bool) -> void:
@@ -471,7 +508,6 @@ func _draw_chute(path: PackedVector2Array) -> void:
 	for point in path:
 		lip.append(point + Vector2(0, 4))
 	draw_polyline(lip, Color("98778a"), 2.0)
-	_draw_sign(path[2] - Vector2(0, 13), "Боковой жёлоб", OCHRE)
 
 
 func _draw_pebble_roll(pulse: Dictionary) -> void:

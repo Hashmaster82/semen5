@@ -1,12 +1,11 @@
 extends AnimatableBody2D
 
-const Surface = preload("res://levels/echo_valley_surface.gd")
-const UNDERSIDE := Color("31283f")
 const EDGE := Color("d6b49d")
 const LIP := Color("86708a")
 const LIT := Color("ffd997")
 const STEP_ART = preload("res://assets/echo_valley/slate_step.png")
 const STEP_REGION := Rect2(20, 107, 728, 175)
+const RAISED_SLAB = preload("res://assets/echo_valley/ornate/raised_slab.png")
 
 enum State { HIDDEN, APPROACHING, RAISED, SINKING }
 
@@ -89,10 +88,10 @@ func _draw() -> void:
 				var x := width * (bit + 1.0) / 8.0
 				draw_rect(Rect2(x, mark_y - offset, 2.0, 2.0), Color(LIT, 0.84 - offset / 19.0))
 		return
-	var face := Rect2(0, 0, width, height)
-	Surface.paint(self, face)
-	draw_rect(Rect2(0, 0, width, 1), Color(LIT, 0.6))
-	draw_rect(Rect2(2, 2, maxf(0.0, (width - 4) * lifetime_fraction()), 2), LIT)
+	var face := Rect2(0, -4, width, height + 7.0)
+	draw_texture_rect(RAISED_SLAB, face, false)
+	draw_rect(Rect2(5, 5, width - 10, 2), Color("352840c9"))
+	draw_rect(Rect2(5, 5, (width - 10) * lifetime_fraction(), 2), LIT)
 	if _elapsed > _hold - 0.72:
 		for bit in range(5):
 			var drop := fposmod(_elapsed * 35.0 + bit * 8.0, 18.0)

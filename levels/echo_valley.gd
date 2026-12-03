@@ -7,6 +7,8 @@ const Cat = preload("res://actors/semen.gd")
 const GameDisplay = preload("res://display/game_display.gd")
 const Layout = preload("res://levels/echo_valley_layout.gd")
 const ValleyWorld = preload("res://levels/echo_valley_world.gd")
+const Wildlife = preload("res://levels/echo_valley_wildlife.gd")
+const StoryRustle = preload("res://levels/echo_valley_story_rustle.gd")
 const Rhythm = preload("res://levels/gallery_rhythm.gd")
 const Lesson = preload("res://levels/echo_valley_lesson.gd")
 
@@ -35,9 +37,8 @@ const TICK_NOTE = preload("res://assets/echo_valley/tick_note.mp3")
 const PUFF = preload("res://assets/echo_valley/puff.mp3")
 const TIVIT = preload("res://assets/echo_valley/tivit.mp3")
 const CANYON_MUSIC = preload("res://assets/echo_valley/canyon_theme.ogg")
-const PASS_MUSIC = preload("res://assets/echo_valley/pass_theme.ogg")
-const CHAPTER_MUSIC := [CANYON_MUSIC, CANYON_MUSIC, null, CANYON_MUSIC, null, PASS_MUSIC]
-const MUSIC_SILENT_DB := -60.0
+const CHEERFUL_MUSIC = preload("res://assets/echo_valley/cheerful_echo.ogg")
+const MUSIC_DB := -22.0
 
 const LINES := {
 	&"katya_arrival": ["Катя", "Привет! Слышишь, Семён? Скалы отвечают.", preload("res://assets/echo_valley/katya_arrival.mp3")],
@@ -52,13 +53,15 @@ const LINES := {
 	&"katya_caught": ["Катя", "Семён, мои руки! Спустись к серебряному разрыву.", preload("res://assets/echo_valley/katya_caught.mp3")],
 	&"katya_motor": ["Катя", "Слышишь тонкое «и»? В паузе включи «Мотор».", preload("res://assets/echo_valley/katya_motor.mp3")],
 	&"semen_nose": ["Семён", "Кать, быстрее. Нос щекочет.", preload("res://assets/echo_valley/semen_nose.mp3")],
-	&"semen_breakfast": ["Семён", "Ешь уж, маленький. Завтрак твой.", preload("res://assets/echo_valley/semen_breakfast.mp3")],
+	&"semen_breakfast": ["Семён", "Ладно, так и быть, завтрак твой.", preload("res://assets/echo_valley/semen_breakfast.mp3")],
+	&"rustle_thanks": ["Шорох", "Спасибо!", preload("res://assets/echo_valley/rustle_thanks.mp3")],
 	&"katya_apples": ["Катя", "Печёными яблоками пахнет. Вон с того перевала!", preload("res://assets/echo_valley/katya_apples.mp3")],
 }
 
 const CHAPTERS := ["Прибытие", "Каменные ступени", "Тихая тропа", "Встречные раскаты", "Нота Света", "Перевал"]
 const START := 0
 const HALF_VIEW := 288.0
+const TRAIL_LIGHT_POINTS := 12 # Matches the route uniform in the trail shader.
 const MOTOR_PERIOD := 6.0
 const MOTOR_NOTE := 2.8
 const MOTOR_BEAT := 4.35
@@ -67,6 +70,8 @@ const MOTOR_HITS := 3
 enum Light { HIDDEN, RELEASING, FREE, CARRIED, STORED }
 
 var _world: ValleyWorld
+var _wildlife := Wildlife.new()
+var _story_rustle: StoryRustle
 var _room: Dictionary
 var _room_index := START
 var _branch := -1
@@ -94,12 +99,14 @@ var _motor_time := 0.0
 var _motor_beat := -1
 var _motor_hits := 0
 var _light := Light.HIDDEN
-var _music_target: AudioStream
+var _trail_wave_age := -1.0
 
 @onready var _cat: Cat = $Semen
 @onready var _katya: Sprite2D = $Katya
 @onready var _walnut: Sprite2D = $Walnut
 @onready var _camera: Camera2D = $Camera
+@onready var _trail_light: ColorRect = $TrailLight
+@onready var _trail_material: ShaderMaterial = _trail_light.material
 @onready var _panorama: TextureRect = $Backdrop/Panorama
 @onready var _holder: Node2D = $World
 @onready var _voice: AudioStreamPlayer = $Voice
@@ -123,6 +130,7 @@ var _music_target: AudioStream
 
 
 func _ready() -> void:
+	add_child(_wildlife)
 	var settings := ConfigFile.new()
 	if settings.load(SETTINGS) == OK:
 		_assist = settings.get_value("play", "wide_windows", false)
@@ -140,7 +148,6 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_update_music(delta)
 	if _transitioning or _finished:
 		return
 	_room_age += delta
@@ -153,13 +160,20 @@ func _physics_process(delta: float) -> void:
 	# The bottom-anchored sprite breathes without lifting its soles.
 	_katya.scale.y = 0.25 * (1.0 + sin(_room_age * 2.4) * 0.003)
 	_update_listening()
+	_update_trail_light(delta)
 	_update_scree()
 	_remember_perch()
 	_update_light(delta)
 	_update_hint()
 	_update_camera(delta)
-	if _cat.position.y > 402.0:
+	_wildlife.advance(delta, _camera.get_screen_center_position(), _cat.position, _trail_light.visible)
+	var vertical: bool = _room.get("vertical", false)
+	var base: Vector3i = _room["ground"][0]
+	if _cat.position.y > (base.z + 146.0 if vertical else 402.0):
 		_retry()
+		return
+	if vertical:
+		_update_summit()
 		return
 	var last: Vector3i = _room["ground"][-1]
 	if _cat.position.x >= _room_width - 35.0 and absf(_cat.position.y - last.z) < 32.0:
@@ -194,6 +208,7 @@ func _open_room(index: int, branch: int, respawn := ValleyWorld.ZERO_POINT) -> v
 	_room_index = index
 	_branch = branch
 	_room = Layout.ROOMS[index] if branch == -1 else Layout.BRANCHES[branch]
+	_wildlife.configure(_room.get("wildlife", &""), _room.get("wildlife_kind", &"") == &"bat", _room.get("flocks", []))
 	var story: StringName = _room.get("story", &"")
 	var arriving := story == &"arrival"
 	if arriving and _arrival_part < 2:
@@ -205,6 +220,13 @@ func _open_room(index: int, branch: int, respawn := ValleyWorld.ZERO_POINT) -> v
 	_world = ValleyWorld.new()
 	_holder.add_child(_world)
 	_world.configure(_room, RUSTLE)
+	_story_rustle = null
+	if _room.has("story_rustle"):
+		_story_rustle = StoryRustle.new()
+		_story_rustle.position = _room["story_rustle"]
+		_story_rustle.stays_for_breakfast = story == &"breakfast"
+		_story_rustle.approach_handled = story == &"breakfast" and _spoken.has(&"rustle_thanks")
+		_world.add_child(_story_rustle)
 	_world.guard_reacted.connect(_on_guard_reacted)
 	_world.trace_seen = branch == -1 and _heard_trails.has(index)
 	_world.secret_found = _secret
@@ -232,14 +254,20 @@ func _open_room(index: int, branch: int, respawn := ValleyWorld.ZERO_POINT) -> v
 		_walnut.scale = Vector2.ONE * (0.70 if arriving else 0.90)
 	var chapter: int = _room["chapter"]
 	_panorama.texture = DETAIL_BACKDROPS.get(_room.get("art", &""), BACKDROPS[ZONES[chapter]])
-	_music_target = CHAPTER_MUSIC[chapter]
+	var music := CHEERFUL_MUSIC if chapter >= 4 else CANYON_MUSIC
+	if _music.stream != music or not _music.playing:
+		_music.stream = music
+		_music.volume_db = MUSIC_DB
+		_music.play()
 	_chapter.text = "%s  /  %d · %s" % ["Долина Эха", chapter + 1, CHAPTERS[chapter]]
 	_title.text = _room["title"]
 	_objective.text = "Свет под стеклом" if _light == Light.STORED else "Отыщи ноту Света"
+	if _room.get("vertical", false):
+		_objective.text = "Поднимись к Кате"
 	_hint.text = _room["hint"]
 	_lesson.hide()
 	_hint.get_parent().show()
-	_camera.position = _camera_target()
+	_update_camera(0.0)
 	if arriving:
 		_world.egg = ValleyWorld.ZERO_POINT
 		_world.hide_story_guard()
@@ -254,7 +282,7 @@ func _open_room(index: int, branch: int, respawn := ValleyWorld.ZERO_POINT) -> v
 			_speak(&"katya_arrival")
 		else:
 			_set_pose(IDLE)
-	elif story == &"shout" and not _spoken.has(&"semen_give"):
+	elif story == &"shout":
 		_auto_left = 999.0
 		_world.cloud_pressure = 0.42
 	if _room.has("motor"):
@@ -263,6 +291,18 @@ func _open_room(index: int, branch: int, respawn := ValleyWorld.ZERO_POINT) -> v
 		_set_pose(BRACE if _room["line"] == &"katya_caught" else SIGNAL)
 		_speak(_room["line"])
 	_update_katya()
+	_trail_light.visible = _room.has("trail")
+	_trail_wave_age = -1.0
+	if _trail_light.visible:
+		# Leave room around the camera view during jumps and falls.
+		_trail_light.position = Vector2(-64, -64)
+		_trail_light.size = Vector2(_room_width + 128.0, 524.0)
+		_trail_material.set_shader_parameter("katya", _katya.position - Vector2(0, 32))
+		var route := PackedVector2Array(_room.get("light_route", _room["trail"]))
+		_trail_material.set_shader_parameter("route_size", mini(route.size(), TRAIL_LIGHT_POINTS))
+		route.resize(TRAIL_LIGHT_POINTS)
+		_trail_material.set_shader_parameter("route", route)
+		_update_trail_light(0.0)
 
 
 func _update_room_events(delta: float) -> void:
@@ -271,13 +311,16 @@ func _update_room_events(delta: float) -> void:
 		_update_arrival(delta)
 	elif story == &"arrival" and _room_age >= 5.5 and _katya.texture == SIGNAL:
 		_set_pose(IDLE)
-	if story == &"shout" and not _spoken.has(&"semen_give") and _cat.position.x >= 126.0:
-		_speak(&"semen_give")
-		_auto_left = 0.16
-		_world.cloud_pressure = 1.0
-		_world.puff(_room["guard"], 3.4)
-	if story == &"breakfast" and absf(_cat.position.x - _world.egg.x) < 125.0:
-		_speak(&"semen_breakfast")
+	if is_instance_valid(_story_rustle):
+		if _story_rustle.advance(delta, _cat.position):
+			if story == &"breakfast":
+				_speak(&"semen_breakfast")
+			else:
+				_speak(&"semen_give")
+				_auto_left = 0.16
+				_world.cloud_pressure = 1.0
+		if story == &"breakfast" and not _voice.playing and _story_rustle.on_dialogue_finished():
+			_speak(&"rustle_thanks")
 	if _room.has("auto"):
 		_auto_left -= delta
 		var automatic: Array = _room["auto"]
@@ -384,6 +427,9 @@ func _update_listening() -> void:
 	var listening := _cat.is_on_floor() and not _motor_active and not _breakfast_active() and Input.is_action_pressed(&"listen_echo")
 	_cat.accepts_input = not listening and not _motor_active and not _breakfast_active()
 	var target := _world.target_for_listening(_cat.position)
+	if listening and not _world.listening and _trail_light.visible:
+		_trail_wave_age = 0.0
+		_trail_material.set_shader_parameter("wave_start", _cat.position.x)
 	if listening and target != ValleyWorld.ZERO_POINT:
 		if not _world.listening:
 			_distant_note.position = target
@@ -400,14 +446,31 @@ func _update_listening() -> void:
 		_cat.velocity.x = 0.0
 
 
-func _remember_perch() -> void:
-	if not _room.has("safe_perch") or not _cat.is_on_floor():
+func _update_trail_light(delta: float) -> void:
+	if not _trail_light.visible:
 		return
-	var perch: Vector2 = _room["safe_perch"]
-	if _checkpoint != perch and absf(_cat.position.x - perch.x) < 38.0 and absf(_cat.position.y - perch.y) < 7.0:
+	if _trail_wave_age >= 0.0:
+		_trail_wave_age += delta
+		if _trail_wave_age > 6.2 + _room_width / 560.0:
+			_trail_wave_age = -1.0
+	_trail_material.set_shader_parameter("wave_age", _trail_wave_age)
+	_trail_material.set_shader_parameter("semen", _cat.position - Vector2(0, 21))
+
+
+func _remember_perch() -> void:
+	if not _cat.is_on_floor():
+		return
+	var vertical: bool = _room.get("vertical", false)
+	var perches: Array = _room.get("perches", [_room["safe_perch"]] if _room.has("safe_perch") else [])
+	for perch: Vector2 in perches:
+		if perch == _checkpoint or (vertical and perch.y >= _checkpoint.y):
+			continue
+		if absf(_cat.position.y - perch.y) >= 7.0 or (not vertical and absf(_cat.position.x - perch.x) >= 38.0):
+			continue
 		_checkpoint = perch
 		_world.checkpoint = perch
 		_show_cue("Широкая опора. Отсюда можно повторить следующий подъём.", 2.5)
+		break
 
 
 func _setup_plate() -> void:
@@ -545,6 +608,20 @@ func _repeat_purr() -> void:
 		_purr.play()
 
 
+func _update_summit() -> void:
+	if not _cat.is_on_floor() or absf(_cat.position.y - _katya.position.y) > 7.0:
+		return
+	_objective.text = "Садись в орех"
+	var close_to_walnut := _cat.position.distance_to(_walnut.position) < 49.0
+	var cue: StringName = _room["summit_line"]
+	if not _spoken.has(cue) and not _voice.playing:
+		if close_to_walnut or absf(_cat.position.x - _katya.position.x) < 92.0:
+			_set_pose(SIGNAL)
+			_speak(cue)
+	if close_to_walnut and _spoken.has(cue) and not _caption.visible:
+		_exit_room()
+
+
 func _exit_room() -> void:
 	if _room.has("motor") and _light != Light.STORED:
 		_show_cue("Вернись к плите у разрыва." if _light == Light.HIDDEN else "Сначала поднеси каплю к Кате.", 1.4)
@@ -678,35 +755,14 @@ func _sound(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.play()
 
 
-func _update_music(delta: float) -> void:
-	if _music.stream != _music_target:
-		_music.volume_db = move_toward(_music.volume_db, MUSIC_SILENT_DB, 90.0 * delta)
-		if _music.volume_db <= MUSIC_SILENT_DB:
-			_music.stop()
-			_music.stream = _music_target
-			if _music_target != null:
-				_music.play()
-		return
-	if _music_target == null:
-		return
-	var target_db := -16.0
-	if _voice.playing:
-		target_db = -29.0
-	elif _echo.playing or _finished:
-		target_db = -23.0
-	_music.volume_db = move_toward(_music.volume_db, target_db, 48.0 * delta)
-
-
 func _show_cue(text: String, duration: float) -> void:
 	_cue = text
 	_cue_left = duration
 
 
 func _update_hint() -> void:
-	_world.near_source = ValleyWorld.ZERO_POINT
 	var source: Array = _source_at() if _cat.is_on_floor() else []
-	if not source.is_empty():
-		_world.near_source = source[0]
+	_world.near_source = ValleyWorld.ZERO_POINT if source.is_empty() else source[0]
 	var branch: Array = _room.get("branch", [])
 	var branch_near := not branch.is_empty() and _cat.position.distance_to(branch[0]) < 72.0 and not _visited_branches.has(branch[1])
 	if _show_lesson(source, branch_near):
@@ -720,6 +776,8 @@ func _update_hint() -> void:
 		_hint.text = _cue
 	elif _world.listening:
 		_hint.text = "Поблизости нет тихого отклика. Отпусти Q, чтобы идти."
+	elif _room.has("summit_line") and _spoken.has(_room["summit_line"]) and _cat.position.y <= _katya.position.y + 7.0:
+		_hint.text = "Подойди к волшебному ореху."
 	else:
 		_hint.text = _room["hint"]
 
@@ -741,7 +799,7 @@ func _show_lesson(source: Array, branch_near: bool) -> bool:
 		else:
 			_lesson.show_step("X", "Сухой жёлоб", "Здесь можно спокойно проверить, как раскат возвращается от стены.")
 		return true
-	if _room.has("trail") and _world.listen_target != ValleyWorld.ZERO_POINT and (_room["chapter"] == 2 or _cat.position.x > 795.0):
+	if _trail_light.visible:
 		_show_trail_lesson()
 		return true
 	return _room.has("art") and _show_ledge_lesson(source)
@@ -791,6 +849,12 @@ func _show_hall_lesson() -> void:
 
 
 func _show_listening_lesson() -> void:
+	if _trail_light.visible:
+		if _trail_wave_age < 0.0:
+			_lesson.show_step("Q", "Волна погасла", "Отпусти и снова нажми Q, чтобы осветить путь.")
+		else:
+			_lesson.show_step("Q", "Свет указывает путь", "Отпусти Q и двигайся по освещённым уступам.")
+		return
 	if _world.listen_target == ValleyWorld.ZERO_POINT:
 		_lesson.show_step("Q", "Отклик уже рядом", "Отпусти Q, чтобы идти дальше.")
 		return
@@ -804,12 +868,15 @@ func _show_listening_lesson() -> void:
 
 
 func _show_trail_lesson() -> void:
-	if _room.has("fork_labels") and _cat.position.x < 273.0:
-		_lesson.show_step("Q", "За нотой — вниз", "Сойди с края без прыжка на нижнюю полку. Верхняя полка ведёт на балкон.")
-	elif not _world.trace_seen:
-		_lesson.show_step("Q", "Прислушайся на твёрдой земле", "Удерживай Q. Серебряный след покажет, откуда идёт тихий отклик.")
-	else:
-		_lesson.show_step("", "Иди по серебряному следу", "Чтобы снова увидеть направление, остановись и удерживай Q.")
+	if _trail_light.visible:
+		if _trail_wave_age < 0.0:
+			_lesson.show_step("Q", "Прислушайся на твёрдой земле", "Нажми Q, чтобы осветить путь.")
+		elif _room.has("fork_labels") and _cat.position.x < 273.0:
+			_lesson.show_step("Q", "За нотой — вниз", "Сойди с края на нижнюю полку. Верхняя тропа ведёт на балкон.")
+		elif _room.has("light_route"):
+			_lesson.show_step("Q", "Спуск к разрыву", _room["hint"])
+		else:
+			_lesson.show_step("Q", "Иди к арке", "Когда свет угаснет, остановись на уступе и снова нажми Q.")
 
 
 func _show_ledge_lesson(source: Array) -> bool:
@@ -852,12 +919,24 @@ func _breakfast_active() -> bool:
 func _camera_target() -> Vector2:
 	if _breakfast_active():
 		return Vector2(clampf(_breakfast.focus.x, HALF_VIEW, _room_width - HALF_VIEW), 164)
+	if _room.get("vertical", false):
+		var base: Vector3i = _room["ground"][0]
+		var summit: Vector3i = _room["ground"][-1]
+		return Vector2(_room_width * 0.5, clampf(_cat.position.y - 92.0, summit.z - 92.0, base.z - 92.0))
 	return Vector2(clampf(_cat.position.x + 62.0, HALF_VIEW, _room_width - HALF_VIEW),
 		clampf(_cat.position.y - 92.0, 148.0, 211.0))
 
 
 func _update_camera(delta: float) -> void:
-	_camera.position = _camera.position.lerp(_camera_target(), 1.0 - exp(-7.0 * delta))
+	_camera.position = _camera_target() if delta == 0.0 else _camera.position.lerp(_camera_target(), 1.0 - exp(-7.0 * delta))
+	if _room.get("vertical", false):
+		var base: Vector3i = _room["ground"][0]
+		var summit: Vector3i = _room["ground"][-1]
+		var height := inverse_lerp(base.z - 92.0, summit.z - 92.0, _camera.position.y)
+		_panorama.position = Vector2(-22.0, lerpf(-26.0, -14.0, height))
+		_panorama.modulate = Color(0.70, 0.74, 0.85).lerp(Color.WHITE, height)
+		return
+	_panorama.modulate = Color.WHITE
 	_panorama.position = Vector2(-16.0 - 17.0 * (_camera.position.x - HALF_VIEW) / maxf(1.0, _room_width - 2 * HALF_VIEW), -14.0)
 
 

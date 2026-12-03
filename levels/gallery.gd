@@ -91,6 +91,9 @@ var _katya_at_walnut := false
 @onready var _caption: Label = $Overlay/HUD/Dialogue/Line/Caption
 @onready var _fade: ColorRect = $Overlay/Fade
 @onready var _arrival: Control = $Overlay/Arrival
+@onready var _arrival_video: VideoStreamPlayer = $Overlay/Arrival/Film/Video
+@onready var _arrival_poster: TextureRect = $Overlay/Arrival/Film/Poster
+@onready var _arrival_playback: Button = $Overlay/Arrival/Film/Playback
 
 
 func _ready() -> void:
@@ -100,6 +103,8 @@ func _ready() -> void:
 	$Overlay/Arrival/Actions/Continue.pressed.connect(_change_scene.bind(ECHO_VALLEY))
 	$Overlay/Arrival/Actions/Replay.pressed.connect(_replay)
 	$Overlay/Arrival/Actions/Menu.pressed.connect(_menu)
+	_arrival_video.finished.connect(_finish_arrival_film)
+	_arrival_playback.pressed.connect(_toggle_arrival_film)
 	_set_katya(IDLE)
 	var stairs := create_tween()
 	stairs.tween_interval(1.1)
@@ -116,12 +121,6 @@ func _physics_process(delta: float) -> void:
 	if _departing:
 		return
 	_update_dialogue(delta)
-	var music_volume := -13.0
-	if is_instance_valid(_plate):
-		music_volume = -26.0
-	elif _voice.playing:
-		music_volume = -20.0
-	_music.volume_db = move_toward(_music.volume_db, music_volume, 35.0 * delta)
 	if _cat.position.y > 376.0:
 		_return_to_checkpoint()
 	if not _checkpoint_found and _at_plate(_practice):
@@ -370,7 +369,6 @@ func _launch_walnut() -> void:
 	flight.tween_property(_cat, "position", _cat.position + movement, 1.55)
 	flight.tween_property(_katya, "position", _katya.position + movement, 1.55)
 	flight.tween_property(_fade, "modulate:a", 1.0, 0.72).set_delay(0.8)
-	flight.tween_property(_music, "volume_db", -55.0, 1.45)
 	flight.chain().tween_callback(_show_arrival)
 	flight.chain().tween_property(_fade, "modulate:a", 0.0, 0.65)
 	flight.chain().tween_callback(_fade.hide)
@@ -378,8 +376,33 @@ func _launch_walnut() -> void:
 
 func _show_arrival() -> void:
 	_music.stop()
+	_voice.stop()
 	_arrival.show()
+	if _arrival_video.stream != null:
+		_play_arrival_film()
+	else:
+		_arrival_playback.hide()
 	$Overlay/Arrival/Actions/Continue.grab_focus()
+
+
+func _play_arrival_film() -> void:
+	_arrival_poster.hide()
+	_arrival_video.paused = false
+	_arrival_video.play()
+	_arrival_playback.text = "Пауза"
+
+
+func _toggle_arrival_film() -> void:
+	if _arrival_video.is_playing():
+		_arrival_video.paused = not _arrival_video.paused
+		_arrival_playback.text = "Продолжить" if _arrival_video.paused else "Пауза"
+	else:
+		_play_arrival_film()
+
+
+func _finish_arrival_film() -> void:
+	_arrival_poster.show()
+	_arrival_playback.text = "Смотреть снова"
 
 
 func _replay() -> void:
@@ -392,5 +415,8 @@ func _menu() -> void:
 
 func _change_scene(path: String) -> void:
 	var error := GameDisplay.change_scene(self, path)
-	if error != OK:
+	if error == OK:
+		if is_instance_valid(_arrival_video):
+			_arrival_video.stop()
+	else:
 		push_error("Could not open %s: %s" % [path, error_string(error)])

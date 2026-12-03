@@ -1,0 +1,5 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("Palatino Linotype", "Book Antiqua", "Georgia", "DejaVu Serif", "Noto Serif")
+font_weight = 700
