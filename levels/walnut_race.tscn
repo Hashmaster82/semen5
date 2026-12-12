@@ -1,0 +1,302 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/walnut_race.gd" id="1_race"]
+[ext_resource type="Script" path="res://levels/walnut_race_world.gd" id="2_course"]
+[ext_resource type="Script" path="res://levels/walnut_race_hud.gd" id="3_hud"]
+[ext_resource type="AudioStream" path="res://assets/echo_valley/level_music_2.mp3" id="4_music"]
+[ext_resource type="Script" path="res://levels/walnut_race_flocks.gd" id="5_flocks"]
+[ext_resource type="Script" path="res://levels/walnut_race_guests.gd" id="6_guests"]
+[ext_resource type="Shader" path="res://levels/walnut_race_snow.gdshader" id="7_snow"]
+
+[sub_resource type="ShaderMaterial" id="Snow"]
+resource_local_to_scene = true
+shader = ExtResource("7_snow")
+
+[sub_resource type="LabelSettings" id="Title"]
+font_size = 20
+font_color = Color(1, 0.94, 0.79, 1)
+outline_size = 4
+outline_color = Color(0.095, 0.095, 0.16, 0.76)
+
+[sub_resource type="LabelSettings" id="Section"]
+font_size = 12
+font_color = Color(0.91, 0.97, 0.98, 1)
+outline_size = 4
+outline_color = Color(0.095, 0.095, 0.16, 0.76)
+
+[sub_resource type="LabelSettings" id="Status"]
+font_size = 12
+line_spacing = 4.0
+font_color = Color(1, 0.93, 0.75, 1)
+outline_size = 5
+outline_color = Color(0.095, 0.095, 0.16, 0.85)
+
+[sub_resource type="LabelSettings" id="Countdown"]
+font_size = 52
+font_color = Color(1, 0.94, 0.74, 1)
+outline_size = 10
+outline_color = Color(0.14, 0.12, 0.19, 0.82)
+shadow_size = 4
+shadow_color = Color(0.23, 0.14, 0.22, 0.74)
+
+[sub_resource type="StyleBoxFlat" id="BarBack"]
+bg_color = Color(0.08, 0.085, 0.15, 0.78)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="RouteFill"]
+bg_color = Color(0.46, 0.89, 0.86, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="BoostFill"]
+bg_color = Color(1, 0.69, 0.33, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="Plate"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 7.0
+bg_color = Color(0.071, 0.083, 0.144, 0.82)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.078, 0.09, 0.153, 0.96)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.83, 0.58, 0.34, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+shadow_color = Color(0.046, 0.039, 0.08, 0.64)
+shadow_size = 12
+
+[node name="WalnutRace" type="Node3D"]
+script = ExtResource("1_race")
+
+[node name="Course" type="Node3D" parent="."]
+script = ExtResource("2_course")
+
+[node name="Flocks" type="Node3D" parent="."]
+script = ExtResource("5_flocks")
+
+[node name="Guests" type="Node3D" parent="."]
+script = ExtResource("6_guests")
+
+[node name="Ship" type="Node3D" parent="."]
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 66.0
+near = 0.3
+far = 720.0
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_music")
+volume_db = -10.0
+
+[node name="Sounds" type="AudioStreamPlayer" parent="."]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="View" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3_hud")
+
+[node name="Snow" type="ColorRect" parent="HUD/View"]
+visible = false
+material = SubResource("Snow")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Impact" type="ColorRect" parent="HUD/View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.88, 0.29, 0.23, 0)
+
+[node name="Route" type="VBoxContainer" parent="HUD/View"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 175.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="HUD/View/Route"]
+layout_mode = 2
+text = "Гонка на орехе"
+label_settings = SubResource("Title")
+
+[node name="Section" type="Label" parent="HUD/View/Route"]
+layout_mode = 2
+label_settings = SubResource("Section")
+
+[node name="Progress" type="ProgressBar" parent="HUD/View/Route"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("RouteFill")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Status" type="Label" parent="HUD/View"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -181.0
+offset_top = 13.0
+offset_right = -16.0
+label_settings = SubResource("Status")
+horizontal_alignment = 2
+
+[node name="BottomPlate" type="Panel" parent="HUD/View"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -55.0
+offset_right = 111.0
+offset_bottom = -11.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Plate")
+
+[node name="Bottom" type="VBoxContainer" parent="HUD/View"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = -52.0
+offset_right = 101.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Speed" type="Label" parent="HUD/View/Bottom"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="BoostLabel" type="Label" parent="HUD/View/Bottom"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.82, 0.60, 1)
+theme_override_font_sizes/font_size = 9
+text = "УСКОРЕНИЕ"
+
+[node name="Boost" type="ProgressBar" parent="HUD/View/Bottom"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("BoostFill")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Message" type="Label" parent="HUD/View"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.26
+anchor_bottom = 0.26
+offset_left = -200.0
+offset_right = 200.0
+label_settings = SubResource("Status")
+horizontal_alignment = 1
+
+[node name="Countdown" type="Label" parent="HUD/View"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.37
+anchor_bottom = 0.37
+offset_left = -52.0
+offset_right = 52.0
+offset_top = -24.0
+text = "3"
+label_settings = SubResource("Countdown")
+horizontal_alignment = 1
+
+[node name="Controls" type="Label" parent="HUD/View"]
+layout_mode = 1
+anchors_preset = 12
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 121.0
+offset_top = -29.0
+offset_right = -16.0
+offset_bottom = -11.0
+text = "WASD / стрелки — полёт   ·   Пробел — разгон   ·   R — контрольная точка"
+label_settings = SubResource("Section")
+horizontal_alignment = 2
+
+[node name="Finish" type="MarginContainer" parent="HUD"]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -113.0
+offset_bottom = -14.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/Finish"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Rows" type="VBoxContainer" parent="HUD/Finish/Card"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="HUD/Finish/Card/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.89, 0.66, 1)
+theme_override_font_sizes/font_size = 16
+text = "На верхней галерее"
+horizontal_alignment = 1
+
+[node name="Results" type="Label" parent="HUD/Finish/Card/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+
+[node name="Continue" type="Button" parent="HUD/Finish/Card/Rows"]
+custom_minimum_size = Vector2(0, 23)
+layout_mode = 2
+text = "Продолжить историю"
+
+[node name="Menu" type="Button" parent="HUD/Finish/Card/Rows"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+text = "В главное меню"

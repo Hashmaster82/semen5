@@ -13,6 +13,7 @@ const Rhythm = preload("res://levels/gallery_rhythm.gd")
 const Lesson = preload("res://levels/echo_valley_lesson.gd")
 
 const MENU := "res://ui/main_menu.tscn"
+const NEXT_LEVEL := "res://levels/quiet_flame.tscn"
 const SETTINGS := "user://echo_valley.cfg"
 const BACKDROPS := [
 	preload("res://assets/gallery/echo_valley.png"),
@@ -36,13 +37,10 @@ const CANYON_ROLL = preload("res://assets/echo_valley/canyon_roll.mp3")
 const TICK_NOTE = preload("res://assets/echo_valley/tick_note.mp3")
 const PUFF = preload("res://assets/echo_valley/puff.mp3")
 const TIVIT = preload("res://assets/echo_valley/tivit.mp3")
-const CANYON_MUSIC = preload("res://assets/echo_valley/canyon_theme.ogg")
-const CHEERFUL_MUSIC = preload("res://assets/echo_valley/cheerful_echo.ogg")
-const MUSIC_DB := -22.0
 
 const LINES := {
 	&"katya_arrival": ["Катя", "Привет! Слышишь, Семён? Скалы отвечают.", preload("res://assets/echo_valley/katya_arrival.mp3")],
-	&"semen_egg": ["Семён", "Мяу! Ой, яйцо покатилось!", preload("res://assets/echo_valley/semen_egg.mp3")],
+	&"semen_egg": ["Семён", "Ой, яйцо покатилось!", preload("res://assets/echo_valley/semen_egg.mp3")],
 	&"katya_strike": ["Катя", "Тронь плиту. Ступеньки поднимутся за раскатом.", preload("res://assets/echo_valley/katya_strike.mp3")],
 	&"katya_wave": ["Катя", "Прыгай за волной. Отдохни на опоре.", preload("res://assets/echo_valley/katya_wave.mp3")],
 	&"katya_rustles": ["Катя", "Шорохи едят гул. Подожди, пока уши опустятся.", preload("res://assets/echo_valley/katya_rustles.mp3")],
@@ -51,7 +49,7 @@ const LINES := {
 	&"katya_anchor": ["Катя", "Видишь широкий уступ? Встретимся у арки.", preload("res://assets/echo_valley/katya_anchor.mp3")],
 	&"semen_give": ["Семён", "Отдай!", preload("res://assets/echo_valley/semen_give.mp3")],
 	&"katya_caught": ["Катя", "Семён, мои руки! Спустись к серебряному разрыву.", preload("res://assets/echo_valley/katya_caught.mp3")],
-	&"katya_motor": ["Катя", "Слышишь тонкое «и»? В паузе включи «Мотор».", preload("res://assets/echo_valley/katya_motor.mp3")],
+	&"katya_motor": ["Катя", "Слышишь тонкое «и»? В паузе начинай мурлыкать.", preload("res://assets/echo_valley/katya_motor.mp3")],
 	&"semen_nose": ["Семён", "Кать, быстрее. Нос щекочет.", preload("res://assets/echo_valley/semen_nose.mp3")],
 	&"semen_breakfast": ["Семён", "Ладно, так и быть, завтрак твой.", preload("res://assets/echo_valley/semen_breakfast.mp3")],
 	&"rustle_thanks": ["Шорох", "Спасибо!", preload("res://assets/echo_valley/rustle_thanks.mp3")],
@@ -77,6 +75,7 @@ var _room_index := START
 var _branch := -1
 var _visited_branches: Array[int] = []
 var _heard_trails: Array[int] = []
+var _speaking: StringName
 var _spoken: Array[StringName] = []
 var _checkpoint: Vector2
 var _return_point := ValleyWorld.ZERO_POINT
@@ -118,8 +117,7 @@ var _trail_wave_age := -1.0
 @onready var _hud: Control = $Overlay/HUD
 @onready var _chapter: Label = $Overlay/HUD/Header/Stack/Chapter
 @onready var _title: Label = $Overlay/HUD/Header/Stack/Room
-@onready var _objective: Label = $Overlay/HUD/Status/Stack/Objective
-@onready var _assist_label: Label = $Overlay/HUD/Status/Stack/Assist
+@onready var _objective: Label = $Overlay/HUD/Status/Objective
 @onready var _hint: Label = $Overlay/HUD/Hint/Text
 @onready var _lesson: Lesson = $Overlay/HUD/Lesson
 @onready var _caption: PanelContainer = $Overlay/HUD/Caption
@@ -134,6 +132,11 @@ func _ready() -> void:
 	var settings := ConfigFile.new()
 	if settings.load(SETTINGS) == OK:
 		_assist = settings.get_value("play", "wide_windows", false)
+	_voice.finished.connect(func():
+		if _speaking != &"" and not _spoken.has(_speaking):
+			_spoken.append(_speaking)
+		_speaking = &""
+	)
 	_cat.swiped.connect(_strike)
 	_purr.stream = PURR
 	_purr.finished.connect(_repeat_purr)
@@ -141,9 +144,22 @@ func _ready() -> void:
 	_walnut.texture = WALNUT
 	_walnut.offset.y = -WALNUT.get_height() * 0.5
 	$Overlay/Finish/Card/Stack/Menu.pressed.connect(_go_to_menu)
+	$Overlay/Finish/Card/Stack/Next.pressed.connect(_go_to.bind(NEXT_LEVEL))
 	$Overlay/Finish/Card/Stack/Replay.pressed.connect(_go_to.bind(scene_file_path))
-	_update_assist_label()
-	_open_room(START, -1)
+	var point := GameDisplay.restore_point(self)
+	var room := int(point.get("room", START))
+	var branch := int(point.get("branch", -1))
+	if room < 0 or room >= Layout.ROOMS.size() or branch < -1 or branch >= Layout.BRANCHES.size():
+		point = {}
+		room = START
+		branch = -1
+	_return_point = point.get("return", ValleyWorld.ZERO_POINT)
+	_light = point.get("light", Light.HIDDEN)
+	_motor_hits = point.get("hits", 0)
+	_secret = point.get("secret", false)
+	_visited_branches.assign(point.get("visited", []))
+	_heard_trails.assign(point.get("trails", []))
+	_open_room(room, branch, point.get("spawn", ValleyWorld.ZERO_POINT))
 	_reveal(0.52)
 
 
@@ -164,9 +180,15 @@ func _physics_process(delta: float) -> void:
 	_update_scree()
 	_remember_perch()
 	_update_light(delta)
+	if not _transitioning and not _finished and _light != Light.RELEASING:
+		GameDisplay.save_point(self, {
+			"room": _room_index, "branch": _branch, "spawn": _checkpoint,
+			"return": _return_point, "light": _light, "hits": _motor_hits, "secret": _secret,
+			"visited": _visited_branches, "trails": _heard_trails,
+		})
 	_update_hint()
 	_update_camera(delta)
-	_wildlife.advance(delta, _camera.get_screen_center_position(), _cat.position, _trail_light.visible)
+	_wildlife.advance(delta, _cat.position, _trail_light.visible)
 	var vertical: bool = _room.get("vertical", false)
 	var base: Vector3i = _room["ground"][0]
 	if _cat.position.y > (base.z + 146.0 if vertical else 402.0):
@@ -185,12 +207,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_go_to_menu()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"echo_assist"):
-		_assist = not _assist
-		_update_assist_label()
-		var settings := ConfigFile.new()
-		settings.load(SETTINGS)
-		settings.set_value("play", "wide_windows", _assist)
-		settings.save(SETTINGS)
+		toggle_assist()
 		get_viewport().set_input_as_handled()
 	elif not _transitioning and not _finished and not _breakfast_active():
 		if event.is_action_pressed(&"restart"):
@@ -254,11 +271,6 @@ func _open_room(index: int, branch: int, respawn := ValleyWorld.ZERO_POINT) -> v
 		_walnut.scale = Vector2.ONE * (0.70 if arriving else 0.90)
 	var chapter: int = _room["chapter"]
 	_panorama.texture = DETAIL_BACKDROPS.get(_room.get("art", &""), BACKDROPS[ZONES[chapter]])
-	var music := CHEERFUL_MUSIC if chapter >= 4 else CANYON_MUSIC
-	if _music.stream != music or not _music.playing:
-		_music.stream = music
-		_music.volume_db = MUSIC_DB
-		_music.play()
 	_chapter.text = "%s  /  %d · %s" % ["Долина Эха", chapter + 1, CHAPTERS[chapter]]
 	_title.text = _room["title"]
 	_objective.text = "Свет под стеклом" if _light == Light.STORED else "Отыщи ноту Света"
@@ -488,12 +500,25 @@ func _setup_plate() -> void:
 		_world.light = _room["listen"]
 
 
+func toggle_assist() -> void:
+	_assist = not _assist
+	var settings := ConfigFile.new()
+	settings.load(SETTINGS)
+	settings.set_value("play", "wide_windows", _assist)
+	settings.save(SETTINGS)
+	_show_cue("Помощь включена" if _assist else "Помощь выключена", 2.0)
+
+
+func _at_motor() -> bool:
+	return _cat.is_on_floor() and _cat.position.distance_to(_room["motor"]) <= 48.0
+
+
 func _purr_pressed() -> void:
 	if _light != Light.HIDDEN:
 		return
 	var plate: Vector2 = _room["motor"]
 	if not _motor_active:
-		if not _cat.is_on_floor() or _cat.position.distance_to(plate) > 48.0:
+		if not _at_motor():
 			return
 		_checkpoint = plate
 		_motor_active = true
@@ -535,7 +560,7 @@ func _update_light(delta: float) -> void:
 	if not _room.has("motor"):
 		return
 	var plate: Vector2 = _room["motor"]
-	if _light == Light.HIDDEN and _cat.is_on_floor() and _cat.position.distance_to(plate) < 62.0:
+	if _light == Light.HIDDEN and _at_motor():
 		_checkpoint = plate
 		_world.checkpoint = plate
 		_speak(&"katya_motor")
@@ -698,8 +723,9 @@ func _lift_walnut() -> void:
 
 func _show_finish() -> void:
 	$Overlay/Finish/Card/Stack/Secret.visible = _secret
+	GameDisplay.remember_scene(self, NEXT_LEVEL)
 	_finish.show()
-	$Overlay/Finish/Card/Stack/Menu.grab_focus()
+	$Overlay/Finish/Card/Stack/Next.grab_focus()
 
 
 func _set_pose(texture: Texture2D) -> void:
@@ -734,14 +760,17 @@ func _katya_point(local_point: Vector2) -> Vector2:
 
 func _caps_reset() -> void:
 	_voice.stop()
+	_speaking = &""
 	_caption.hide()
 	_caption_left = 0.0
 
 
 func _speak(cue: StringName) -> void:
-	if _spoken.has(cue):
+	if _spoken.has(cue) or cue == _speaking:
 		return
-	_spoken.append(cue)
+	_speaking = cue
+	if cue not in [&"katya_strike", &"katya_motor"]:
+		_spoken.append(cue)
 	var entry: Array = LINES[cue]
 	_speaker.text = entry[0]
 	_line.text = entry[1]
@@ -783,6 +812,8 @@ func _update_hint() -> void:
 
 
 func _show_lesson(source: Array, branch_near: bool) -> bool:
+	if _cue_left > 0 and _cue.begins_with("Помощь") and not _motor_active:
+		return false
 	if _room.has("motor") and _show_light_lesson():
 		return true
 	if _room.has("chute") and _cat.position.x < 518.0:
@@ -814,9 +845,11 @@ func _show_light_lesson() -> bool:
 		return true
 	match _light:
 		Light.HIDDEN:
-			if _cat.position.distance_to(_room["motor"]) >= 70.0:
-				return false
-			_lesson.show_step("E", "Сядь на плиту у разрыва", "Запусти «Мотор». Ответ в паузе распустит один виток на руках Кати.")
+			if not _at_motor():
+				var dx: float = _room["motor"].x - _cat.position.x
+				_lesson.show_step("↓" if absf(dx) <= 48 else ("→" if dx > 0 else "←"), "К плите у разрыва", "Встань на середину плиты.")
+				return true
+			_lesson.show_step("E", "Сядь на плиту у разрыва", "Начинай мурлыкать. Ответ в паузе распустит один виток на руках Кати.")
 		Light.RELEASING:
 			_lesson.show_step("", "Катя направляет шарик к разрыву", "Серебряная капля потянется к свету.")
 		Light.FREE:
@@ -906,10 +939,6 @@ func _show_ledge_lesson(source: Array) -> bool:
 		_lesson.show_step("", "Дождись раската на твёрдой опоре", "Пыль отметит край камня перед подъёмом.", amber)
 		return true
 	return false
-
-
-func _update_assist_label() -> void:
-	_assist_label.text = "T — широкие окна: вкл." if _assist else "T — широкие окна  ·  R — к опоре"
 
 
 func _breakfast_active() -> bool:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://levels/echo_valley.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://actors/semen.tscn" id="2_cat"]
@@ -6,6 +6,8 @@
 [ext_resource type="Shader" path="res://levels/echo_valley_trail_light.gdshader" id="4_trail_light"]
 [ext_resource type="StyleBox" path="res://levels/echo_valley_hint_panel.tres" id="5_hint_panel"]
 [ext_resource type="SystemFont" path="res://levels/echo_valley_hint_font.tres" id="6_hint_font"]
+
+[ext_resource type="AudioStream" path="res://assets/echo_valley/level_music_2.mp3" id="7_music"]
 
 [sub_resource type="ShaderMaterial" id="TrailLight"]
 resource_local_to_scene = true
@@ -100,7 +102,9 @@ mouse_filter = 2
 volume_db = -3.0
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
-volume_db = -60.0
+stream = ExtResource("7_music")
+volume_db = -25.0
+autoplay = true
 
 [node name="Echo" type="AudioStreamPlayer" parent="."]
 volume_db = -10.0
@@ -151,25 +155,20 @@ theme_override_font_sizes/font_size = 19
 [node name="Status" type="PanelContainer" parent="Overlay/HUD"]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -250.0
+offset_left = -296.0
 offset_top = 10.0
 offset_right = -12.0
+offset_bottom = 74.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("5_hint_panel")
 
-[node name="Stack" type="VBoxContainer" parent="Overlay/HUD/Status"]
-theme_override_constants/separation = 1
-
-[node name="Objective" type="Label" parent="Overlay/HUD/Status/Stack"]
+[node name="Objective" type="Label" parent="Overlay/HUD/Status"]
 theme_override_colors/font_color = Color(0.79, 0.91, 0.95, 1)
-horizontal_alignment = 2
-
-[node name="Assist" type="Label" parent="Overlay/HUD/Status/Stack"]
-theme_override_colors/font_color = Color(0.98, 0.87, 0.72, 1)
-theme_override_fonts/font = ExtResource("6_hint_font")
-theme_override_font_sizes/font_size = 11
-horizontal_alignment = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="Caption" type="PanelContainer" parent="Overlay/HUD"]
 visible = false
@@ -287,6 +286,9 @@ horizontal_alignment = 1
 visible = false
 text = "Семён уносит с собой тихое «тивит»."
 horizontal_alignment = 1
+
+[node name="Next" type="Button" parent="Overlay/Finish/Card/Stack"]
+text = "На Остров Тихого Пламени"
 
 [node name="Menu" type="Button" parent="Overlay/Finish/Card/Stack"]
 text = "В главное меню"

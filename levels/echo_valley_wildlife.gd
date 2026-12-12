@@ -1,9 +1,7 @@
 extends Node2D
 
 const ASSETS := "res://assets/echo_valley/wildlife/"
-const VIEW_HALF_WIDTH := 288.0
 const EDGE_MARGIN := 42.0
-const FLIGHT_SPAN := VIEW_HALF_WIDTH * 2.0 + EDGE_MARGIN * 2.0
 const FLOCK_FOLLOWERS := 6
 const BIRD_FLAP_HZ := {
 	&"kingfisher": 8.0,
@@ -74,11 +72,12 @@ func _set_species(species: StringName) -> void:
 	_call.volume_db = -18.0 if _bat else -16.0
 
 
-func advance(delta: float, camera_center: Vector2, player: Vector2, dark: bool) -> void:
+func advance(delta: float, player: Vector2, dark: bool) -> void:
+	var view := get_canvas_transform().affine_inverse() * get_viewport_rect()
 	if not _sprite.visible:
 		_delay -= delta
 		if _delay <= 0.0 and (_sprite.texture or not _flock_species.is_empty()):
-			_begin_pass(camera_center, player, dark)
+			_begin_pass(view, player, dark)
 		return
 	_elapsed += delta
 	var distance := _elapsed * _speed
@@ -99,23 +98,35 @@ func advance(delta: float, camera_center: Vector2, player: Vector2, dark: bool) 
 			side * rank * 11.0 + sin(_elapsed * 3.6 + index) * 4.0)
 		follower.frame = int(fposmod(beat + index * 0.31, 1.0) >= 0.5)
 		follower.rotation = _sprite.rotation
-	var listener_x := player.x if dark else camera_center.x
+	var listener_x := player.x if dark else view.get_center().x
 	var call_distance := 95.0 if dark else 150.0
 	if not _called and absf(position.x - listener_x) < call_distance:
 		_called = true
 		_call.play()
-	if distance > FLIGHT_SPAN + _spread * 3.0:
-		_hide_pass()
-		_delay = randf_range(4.5, 8.0) if _flock_species.is_empty() else randf_range(0.25, 0.9)
+	if not _is_past_exit(_sprite, view):
+		return
+	for index in range(_flock_count):
+		if not _is_past_exit(_followers[index], view):
+			return
+	_hide_pass()
+	_delay = randf_range(4.5, 8.0) if _flock_species.is_empty() else randf_range(0.25, 0.9)
 
 
-func _begin_pass(camera_center: Vector2, player: Vector2, dark: bool) -> void:
+func _is_past_exit(bird: Sprite2D, view: Rect2) -> bool:
+	var bounds := bird.global_transform * bird.get_rect()
+	if _direction > 0.0:
+		return bounds.position.x > view.end.x + EDGE_MARGIN
+	return bounds.end.x < view.position.x - EDGE_MARGIN
+
+
+func _begin_pass(view: Rect2, player: Vector2, dark: bool) -> void:
 	var flock := not _flock_species.is_empty()
 	if flock:
 		_set_species(_flock_species[_next_species])
 		_next_species = (_next_species + 1) % _flock_species.size()
 	_direction = 1.0 if randf() > 0.5 else -1.0
 	_speed = randf_range(138.0, 176.0) if _bat else randf_range(120.0, 160.0)
+	var camera_center := view.get_center()
 	var altitude := minf(camera_center.y + 4.0, player.y - randf_range(88.0, 123.0))
 	if not _bat:
 		altitude = camera_center.y - randf_range(72.0, 103.0)
@@ -126,7 +137,8 @@ func _begin_pass(camera_center: Vector2, player: Vector2, dark: bool) -> void:
 		_speed = randf_range(181.0, 221.0)
 		altitude = camera_center.y - randf_range(39.0, 95.0)
 		_altitude_drift = randf_range(-19.0, 4.0)
-	_origin = Vector2(camera_center.x - (VIEW_HALF_WIDTH + EDGE_MARGIN) * _direction, altitude)
+	var entry_x := view.position.x - EDGE_MARGIN if _direction > 0.0 else view.end.x + EDGE_MARGIN
+	_origin = Vector2(entry_x, altitude)
 	var span := randf_range(22.0, 34.0) if flock else randf_range(35.0, 46.0)
 	_size = span / _sprite.get_rect().size.x
 	_elapsed = 0.0

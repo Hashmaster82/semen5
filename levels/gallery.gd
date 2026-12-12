@@ -26,7 +26,7 @@ const LINES := {
 		preload("res://assets/gallery/voice/katya_echo.ogg"),
 	],
 	&"katya_warm": [
-		"Катя", "Тёплая плита. Сядь на неё и включи «Мотор».",
+		"Катя", "Тёплая плита. Сядь на неё и начинай мурлыкать.",
 		preload("res://assets/gallery/voice/katya_warm.ogg"),
 	],
 	&"katya_bridge": [
@@ -43,14 +43,16 @@ const LINES := {
 	],
 	&"semen_saucer": [
 		"Семён", "Блюдце звенит. А сверху ни звука.",
-		preload("res://assets/gallery/voice/semen_saucer.ogg"),
+		preload("res://assets/gallery/voice/semen_saucer.mp3"),
 	],
 	&"semen_checkpoint": [
 		"Семён", "Снова на тёплом подоконнике.",
-		preload("res://assets/gallery/voice/semen_checkpoint.ogg"),
+		preload("res://assets/gallery/voice/semen_checkpoint.mp3"),
 	],
 }
 
+var _assist := false
+var _help_time := 0.0
 var _checkpoint: Vector2
 var _camera_x := HALF_VIEW
 var _plate: RhythmCue
@@ -96,7 +98,19 @@ var _katya_at_walnut := false
 @onready var _arrival_playback: Button = $Overlay/Arrival/Film/Playback
 
 
+func toggle_assist() -> void:
+	_assist = not _assist
+	var settings := ConfigFile.new()
+	settings.load("user://echo_valley.cfg")
+	settings.set_value("play", "wide_windows", _assist)
+	settings.save("user://echo_valley.cfg")
+	_help_time = 2.0
+
+
 func _ready() -> void:
+	var settings := ConfigFile.new()
+	if settings.load("user://echo_valley.cfg") == OK:
+		_assist = settings.get_value("play", "wide_windows", false)
 	_checkpoint = _cat.position
 	_cat.swiped.connect(_tap_saucer)
 	_purr.finished.connect(_repeat_purr)
@@ -106,6 +120,24 @@ func _ready() -> void:
 	_arrival_video.finished.connect(_finish_arrival_film)
 	_arrival_playback.pressed.connect(_toggle_arrival_film)
 	_set_katya(IDLE)
+	var point := GameDisplay.restore_point(self)
+	if not point.is_empty():
+		_checkpoint_found = true
+		_checkpoint = _practice.global_position - Vector2(0, 1)
+		_cat.respawn(_checkpoint)
+		_practice.hits = point.practice
+		_practice.completed = _practice.hits == REQUIRED_HITS
+		_mechanism.hits = point.bridge
+		_mechanism.completed = _mechanism.hits == REQUIRED_HITS
+		_bridge.position.y = _bridge_home - _mechanism.hits * BRIDGE_RISE
+		_take_stairs()
+		if _mechanism.completed:
+			_lock_bridge()
+		elif _practice.completed:
+			_objective.text = "Подними мостик к восточному парапету"
+		_camera_x = clampf(_checkpoint.x + 64.0, HALF_VIEW, WORLD_WIDTH - HALF_VIEW)
+		_fade.hide()
+		return
 	var stairs := create_tween()
 	stairs.tween_interval(1.1)
 	stairs.tween_callback(_run_to_stairs)
@@ -120,6 +152,8 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 	if _departing:
 		return
+	if _checkpoint_found:
+		GameDisplay.save_point(self, {"practice": _practice.hits, "bridge": _mechanism.hits})
 	_update_dialogue(delta)
 	if _cat.position.y > 376.0:
 		_return_to_checkpoint()
@@ -143,13 +177,19 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_plate):
 		_elapsed += delta
 		_update_rhythm()
-	_update_hint()
+	_help_time -= delta
+	if _help_time > 0:
+		_hint.text = "Помощь включена" if _assist else "Помощь выключена"
+	else:
+		_update_hint()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_menu()
+	elif event.is_action_pressed(&"echo_assist"):
+		toggle_assist()
 	elif event.is_action_pressed(&"restart"):
 		get_viewport().set_input_as_handled()
 		if _arrival.visible:
@@ -203,7 +243,7 @@ func _update_rhythm() -> void:
 
 
 func _inside_beat() -> bool:
-	return absf(fposmod(_elapsed, PERIOD) - IMPACT) <= HIT_WINDOW
+	return absf(fposmod(_elapsed, PERIOD) - IMPACT) <= (0.36 if _assist else HIT_WINDOW)
 
 
 func _score_hit() -> void:
@@ -293,7 +333,7 @@ func _speak(line: StringName) -> void:
 	_caption_elapsed = 0.0
 	_speaker.text = entry[0]
 	_caption.text = entry[1]
-	_caption.visible_ratio = 0.0
+	_caption.visible_ratio = 1.0
 	_dialogue.show()
 	_voice.play()
 
@@ -302,7 +342,6 @@ func _update_dialogue(delta: float) -> void:
 	if not _dialogue.visible:
 		return
 	_caption_elapsed += delta
-	_caption.visible_ratio = clampf(_caption_elapsed / _caption_duration, 0.0, 1.0)
 	if _caption_elapsed < _caption_duration + 0.45 or _voice.playing:
 		return
 	_dialogue.hide()
@@ -377,6 +416,7 @@ func _launch_walnut() -> void:
 func _show_arrival() -> void:
 	_music.stop()
 	_voice.stop()
+	GameDisplay.remember_scene(self, ECHO_VALLEY)
 	_arrival.show()
 	if _arrival_video.stream != null:
 		_play_arrival_film()

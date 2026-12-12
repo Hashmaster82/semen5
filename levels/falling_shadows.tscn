@@ -1,0 +1,186 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://levels/falling_shadows.gd" id="1"]
+[ext_resource type="Script" path="res://levels/falling_shadows_world.gd" id="2"]
+[ext_resource type="AudioStream" path="res://assets/garden/level_music_4.mp3" id="3"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.20
+height = 0.58
+
+[sub_resource type="StyleBoxFlat" id="Header"]
+content_margin_left = 11.0
+content_margin_top = 5.0
+content_margin_right = 11.0
+content_margin_bottom = 5.0
+bg_color = Color(0.084, 0.077, 0.138, 0.91)
+border_width_bottom = 1
+border_color = Color(0.78, 0.58, 0.40, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="Goal"]
+content_margin_left = 11.0
+content_margin_top = 4.0
+content_margin_right = 11.0
+content_margin_bottom = 4.0
+bg_color = Color(0.10, 0.087, 0.16, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="Dialogue"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.075, 0.069, 0.132, 0.95)
+border_width_left = 2
+border_color = Color(0.76, 0.61, 0.46, 1)
+
+[sub_resource type="StyleBoxFlat" id="Finish"]
+content_margin_left = 27.0
+content_margin_top = 19.0
+content_margin_right = 27.0
+content_margin_bottom = 19.0
+bg_color = Color(0.08, 0.074, 0.141, 0.96)
+border_width_top = 2
+border_color = Color(0.66, 0.81, 0.92, 1)
+
+[sub_resource type="LabelSettings" id="Tip"]
+font_size = 11
+font_color = Color(0.98, 0.91, 0.82, 1)
+outline_size = 3
+outline_color = Color(0.09, 0.08, 0.14, 1)
+
+[sub_resource type="LabelSettings" id="Speaker"]
+font_size = 12
+font_color = Color(0.97, 0.78, 0.57, 1)
+
+[node name="FallingShadows" type="Node3D"]
+script = ExtResource("1")
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Semen" type="CharacterBody3D" parent="."]
+floor_snap_length = 0.20
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Semen"]
+position = Vector3(0, 0.29, 0)
+shape = SubResource("Capsule")
+
+[node name="Ears" type="AudioListener3D" parent="Semen"]
+position = Vector3(0, 0.64, 0)
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3")
+autoplay = true
+volume_db = -28.0
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+volume_db = -3.0
+
+[node name="Effects" type="AudioStreamPlayer" parent="."]
+volume_db = -10.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margins" type="MarginContainer" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = -9.0
+mouse_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="HUD/Margins"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="PanelContainer" parent="HUD/Margins/Stack"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Header")
+
+[node name="Title" type="Label" parent="HUD/Margins/Stack/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.82, 0.69, 1)
+theme_override_font_sizes/font_size = 12
+text = "Сад Падающих Теней   ·   Ноты 2 / 3"
+
+[node name="Goal" type="PanelContainer" parent="HUD/Margins/Stack"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Goal")
+
+[node name="Text" type="Label" parent="HUD/Margins/Stack/Goal"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+
+[node name="Space" type="Control" parent="HUD/Margins/Stack"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Dialogue" type="PanelContainer" parent="HUD/Margins/Stack"]
+visible = false
+custom_minimum_size = Vector2(410, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Dialogue")
+
+[node name="Rows" type="VBoxContainer" parent="HUD/Margins/Stack/Dialogue"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Speaker" type="Label" parent="HUD/Margins/Stack/Dialogue/Rows"]
+layout_mode = 2
+label_settings = SubResource("Speaker")
+
+[node name="Text" type="Label" parent="HUD/Margins/Stack/Dialogue/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 2
+
+[node name="Tip" type="Label" parent="HUD/Margins/Stack"]
+layout_mode = 2
+label_settings = SubResource("Tip")
+horizontal_alignment = 1
+
+[node name="Finish" type="CenterContainer" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/Finish"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Finish")
+
+[node name="Stack" type="VBoxContainer" parent="HUD/Finish/Card"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="HUD/Finish/Card/Stack"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Смелость найдена"
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="HUD/Finish/Card/Stack"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Три ноты в часах. Герои летят к башне."
+horizontal_alignment = 1
+
+[node name="Continue" type="Button" parent="HUD/Finish/Card/Stack"]
+layout_mode = 2
+text = "Лететь к башне"
+
+[node name="Replay" type="Button" parent="HUD/Finish/Card/Stack"]
+layout_mode = 2
+text = "Пройти Сад снова"

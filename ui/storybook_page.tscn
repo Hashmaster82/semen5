@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[node name="Page" type="Control"]
+custom_minimum_size = Vector2(255, 0)
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Header" type="Label" parent="."]
+anchor_right = 1.0
+offset_left = 19.0
+offset_top = 9.0
+offset_right = -19.0
+offset_bottom = 25.0
+mouse_filter = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.48, 0.28, 0.22, 1)
+
+[node name="Rule" type="ColorRect" parent="."]
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 27.0
+offset_right = -28.0
+offset_bottom = 28.0
+mouse_filter = 2
+color = Color(0.66, 0.43, 0.26, 0.55)
+
+[node name="Prose" type="RichTextLabel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 19.0
+offset_top = 39.0
+offset_right = -19.0
+offset_bottom = -25.0
+mouse_filter = 2
+theme_override_constants/line_separation = 2
+theme_override_colors/default_color = Color(0.20, 0.12, 0.13, 1)
+theme_override_font_sizes/normal_font_size = 12
+theme_override_font_sizes/italics_font_size = 12
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Title" type="Label" parent="."]
+visible = false
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 40.0
+offset_right = -12.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.34, 0.15, 0.16, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Illustration" type="TextureRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 104.0
+offset_right = -20.0
+offset_bottom = -34.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Contents" type="VBoxContainer" parent="."]
+visible = false
+anchor_right = 1.0
+offset_left = 25.0
+offset_top = 76.0
+offset_right = -25.0
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Folio" type="Label" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -23.0
+offset_bottom = -6.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.48, 0.28, 0.22, 1)
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1

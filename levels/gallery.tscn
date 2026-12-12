@@ -20,7 +20,7 @@
 [ext_resource type="AudioStream" path="res://assets/garden/star_chime.wav" id="chime"]
 [ext_resource type="AudioStream" path="res://assets/garden/window_release.wav" id="latch"]
 [ext_resource type="AudioStream" path="res://assets/garden/courage_found.wav" id="takeoff"]
-[ext_resource type="AudioStream" path="res://assets/gallery/gallery_theme.ogg" id="music"]
+[ext_resource type="AudioStream" path="res://assets/gallery/level_music_1.mp3" id="music"]
 [ext_resource type="VideoStream" path="res://assets/echo_valley/chapter_opening.ogv" id="valley_film"]
 [ext_resource type="Texture2D" path="res://assets/echo_valley/chapter_opening_end.png" id="valley_film_end"]
 
@@ -613,7 +613,7 @@ volume_db = -18.0
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("music")
-volume_db = -20.0
+volume_db = -22.0
 autoplay = true
 
 [node name="Voice" type="AudioStreamPlayer" parent="."]

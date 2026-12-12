@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/menu/main_menu.png" id="2_artwork"]
@@ -56,6 +56,28 @@ Button/styles/pressed = SubResource("Style_HotspotPressed")
 [sub_resource type="SystemFont" id="Font_Settings"]
 font_names = PackedStringArray("Georgia", "Noto Serif", "Times New Roman", "DejaVu Serif")
 
+[sub_resource type="SystemFont" id="Font_ChapterButton"]
+font_names = PackedStringArray("Georgia", "Noto Serif", "Times New Roman", "DejaVu Serif")
+font_weight = 700
+
+[sub_resource type="Shader" id="Shader_ChapterButton"]
+code = "shader_type canvas_item;
+
+void fragment() {
+	vec2 point = (UV - vec2(0.5)) * vec2(145.0, 30.0);
+	float capsule_edge = length(vec2(max(abs(point.x) - 57.5, 0.0), point.y)) - 14.0;
+	float fill = 1.0 - smoothstep(-0.6, 0.4, capsule_edge);
+	float rim = 1.0 - smoothstep(0.15, 1.3, abs(capsule_edge + 0.45));
+	float reflection = pow(abs(UV.y * 2.0 - 1.0), 5.0) * 0.47;
+	vec3 glass = mix(vec3(0.23, 0.25, 0.51), vec3(0.66, 0.49, 0.73), reflection);
+	vec3 rim_color = mix(vec3(0.91, 0.77, 0.96), vec3(1.0, 0.73, 0.53), UV.y);
+	COLOR = vec4(mix(glass, rim_color, rim), max(fill * 0.79, rim * 0.98));
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Material_ChapterButton"]
+shader = SubResource("Shader_ChapterButton")
+
 [sub_resource type="StyleBoxFlat" id="Style_SettingsPanel"]
 content_margin_left = 12.0
 content_margin_top = 10.0
@@ -100,6 +122,8 @@ corner_radius_bottom_left = 12
 default_font = SubResource("Font_Settings")
 default_font_size = 12
 Button/colors/font_color = Color(1, 0.96, 0.90, 1)
+Button/colors/font_disabled_color = Color(0.72, 0.67, 0.81, 1)
+Button/styles/disabled = SubResource("Style_SettingsButton")
 Button/styles/focus = SubResource("Style_Focus")
 Button/styles/hover = SubResource("Style_SettingsHover")
 Button/styles/hover_pressed = SubResource("Style_SettingsHover")
@@ -193,6 +217,94 @@ focus_neighbor_bottom = NodePath("../Start")
 mouse_default_cursor_shape = 2
 text = "Выход"
 
+[node name="Chapters" type="Button" parent="Buttons"]
+visible = false
+layout_mode = 1
+anchor_left = 0.025718
+anchor_top = 0.895
+anchor_right = 0.276316
+anchor_bottom = 0.987455
+focus_neighbor_top = NodePath("../Exit")
+focus_neighbor_bottom = NodePath("../Start")
+mouse_default_cursor_shape = 2
+accessibility_name = "Выбор главы"
+
+[node name="Glass" type="ColorRect" parent="Buttons/Chapters"]
+show_behind_parent = true
+material = SubResource("Material_ChapterButton")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Book" type="Node2D" parent="Buttons/Chapters"]
+position = Vector2(25, 15)
+
+[node name="Pages" type="Polygon2D" parent="Buttons/Chapters/Book"]
+color = Color(0.91, 0.66, 0.70, 0.91)
+polygon = PackedVector2Array(-10, -6, -5, -7, 0, -5, 5, -7, 10, -6, 10, 5, 5, 4, 0, 6, -5, 4, -10, 5)
+
+[node name="Outline" type="Line2D" parent="Buttons/Chapters/Book"]
+points = PackedVector2Array(0, -5, -5, -7, -10, -6, -10, 5, -5, 4, 0, 6, 5, 4, 10, 5, 10, -6, 5, -7, 0, -5, 0, 6)
+width = 1.3
+default_color = Color(1, 0.92, 0.80, 1)
+joint_mode = 2
+antialiased = true
+
+[node name="Title" type="Label" parent="Buttons/Chapters"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 41.0
+offset_top = -1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.91, 1)
+theme_override_colors/font_shadow_color = Color(0.16, 0.12, 0.32, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = SubResource("Font_ChapterButton")
+theme_override_font_sizes/font_size = 13
+text = "Выбор главы"
+vertical_alignment = 1
+
+[node name="ChapterSelect" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_Settings")
+color = Color(0.045, 0.035, 0.14, 0.60)
+
+[node name="Panel" type="PanelContainer" parent="ChapterSelect"]
+offset_left = 15.0
+offset_top = 89.0
+offset_right = 209.0
+offset_bottom = 309.0
+
+[node name="Rows" type="VBoxContainer" parent="ChapterSelect/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="ChapterSelect/Panel/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Выбор главы"
+
+[node name="Back" type="Button" parent="ChapterSelect/Panel/Rows"]
+custom_minimum_size = Vector2(0, 23)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Назад"
+
 [node name="DisplaySettings" type="ColorRect" parent="."]
 visible = false
 layout_mode = 1
@@ -239,6 +351,42 @@ focus_neighbor_top = NodePath("../Resolution")
 focus_neighbor_bottom = NodePath("../Resolution")
 mouse_default_cursor_shape = 2
 text = "Назад"
+
+[node name="Restart" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = SubResource("Theme_Settings")
+color = Color(0.045, 0.035, 0.14, 0.60)
+
+[node name="Panel" type="PanelContainer" parent="Restart"]
+offset_left = 153.0
+offset_top = 106.0
+offset_right = 423.0
+offset_bottom = 218.0
+
+[node name="Rows" type="VBoxContainer" parent="Restart/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="Title" type="Label" parent="Restart/Panel/Rows"]
+layout_mode = 2
+text = "Заменить сохранённое прохождение?"
+horizontal_alignment = 1
+
+[node name="Confirm" type="Button" parent="Restart/Panel/Rows"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Начать заново"
+
+[node name="Cancel" type="Button" parent="Restart/Panel/Rows"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Отмена"
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("3_music")

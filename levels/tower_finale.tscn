@@ -1,0 +1,214 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://levels/gallery.tscn" id="1_gallery"]
+[ext_resource type="Script" path="res://levels/tower_finale.gd" id="2_finale"]
+[ext_resource type="Texture2D" path="res://assets/gallery/stone.png" id="3_stone"]
+[ext_resource type="StyleBox" path="res://levels/echo_valley_hint_panel.tres" id="4_panel"]
+[ext_resource type="PackedScene" path="res://ui/storybook.tscn" id="5_book"]
+[ext_resource type="Texture2D" path="res://assets/tower_finale/diamond.png" id="6_diamond"]
+[ext_resource type="AudioStream" path="res://assets/tower_finale/resonance.wav" id="7_resonance"]
+
+[sub_resource type="Shader" id="Gem"]
+code = "shader_type canvas_item;
+uniform float restored = 0.0;
+void fragment() {
+    float light = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 pale = vec3(0.33, 0.36, 0.45) + light * 0.68;
+    COLOR.rgb = mix(pale, COLOR.rgb, restored);
+}"
+
+[sub_resource type="ShaderMaterial" id="GemMaterial"]
+resource_local_to_scene = true
+shader = SubResource("Gem")
+shader_parameter/restored = 0.0
+
+[sub_resource type="RectangleShape2D" id="Stair"]
+size = Vector2(88, 10)
+
+[node name="TowerFinale" instance=ExtResource("1_gallery")]
+script = ExtResource("2_finale")
+
+[node name="Panorama" parent="Backdrop" index="0"]
+self_modulate = Color(0.75, 0.76, 0.95, 1)
+
+[node name="Diamond" parent="Architecture" index="33"]
+material = SubResource("GemMaterial")
+position = Vector2(1394, -20)
+scale = Vector2(0.25, 0.25)
+self_modulate = Color(1, 1, 1, 1)
+texture_filter = 2
+texture = ExtResource("6_diamond")
+
+[node name="Support" type="Sprite2D" parent="Platforms/WalnutDeck"]
+position = Vector2(-21, 6)
+scale = Vector2(0.28, 0.50)
+self_modulate = Color(0.45, 0.41, 0.57, 1)
+texture = ExtResource("3_stone")
+centered = false
+
+[node name="Stone" type="Sprite2D" parent="Platforms/WalnutDeck"]
+position = Vector2(-34, -5)
+scale = Vector2(0.450331, 0.46)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("3_stone")
+centered = false
+
+[node name="Bridge" parent="." index="4"]
+position = Vector2(1241, 221)
+
+[node name="Collision" parent="Bridge" index="1"]
+disabled = false
+
+[node name="Katya" parent="." index="11"]
+position = Vector2(1705, 84)
+
+[node name="Walnut" parent="." index="10"]
+position = Vector2(355, 271)
+scale = Vector2(0.66, 0.66)
+flip_h = true
+
+[node name="Semen" parent="." index="12"]
+z_index = 2
+
+[node name="Music" parent="." index="18"]
+volume_db = -18.0
+autoplay = false
+
+[node name="PurrSound" parent="." index="14"]
+volume_db = -17.0
+
+[node name="Chime" parent="." index="15"]
+stream = ExtResource("7_resonance")
+volume_db = -14.0
+
+[node name="Header" parent="Overlay/HUD" index="0"]
+scale = Vector2(1, 1)
+
+[node name="Title" parent="Overlay/HUD/Header/Content" index="0"]
+text = "Песня звёзд"
+
+[node name="Objective" parent="Overlay/HUD/Header/Content" index="1"]
+text = "Поднимись к алмазу"
+
+[node name="MenuHint" parent="Overlay/HUD" index="1"]
+offset_left = 515.0
+offset_right = 568.0
+scale = Vector2(1, 1)
+
+[node name="Dialogue" parent="Overlay/HUD" index="2"]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -218.0
+offset_top = -71.0
+offset_right = 218.0
+offset_bottom = -12.0
+scale = Vector2(1, 1)
+
+[node name="Speaker" parent="Overlay/HUD/Dialogue/Line" index="0"]
+text = "Катя"
+theme_override_font_sizes/font_size = 12
+
+[node name="Caption" parent="Overlay/HUD/Dialogue/Line" index="1"]
+theme_override_font_sizes/font_size = 13
+
+[node name="Hint" parent="Overlay/HUD" index="3"]
+offset_top = 49.0
+offset_bottom = 70.0
+scale = Vector2(1, 1)
+
+[node name="Finale" type="PanelContainer" parent="Overlay"]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -145.0
+offset_bottom = -14.0
+grow_vertical = 0
+theme_override_styles/panel = ExtResource("4_panel")
+
+[node name="Rows" type="VBoxContainer" parent="Overlay/Finale"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Overlay/Finale/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.89, 0.66, 1)
+theme_override_font_sizes/font_size = 20
+text = "Игра пройдена!"
+horizontal_alignment = 1
+
+[node name="Thanks" type="Label" parent="Overlay/Finale/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Спасибо за игру!"
+horizontal_alignment = 1
+
+[node name="Menu" type="Button" parent="Overlay/Finale/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "В главное меню"
+
+[node name="Book" type="Button" parent="Overlay/Finale/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Книга"
+
+[node name="Exit" type="Button" parent="Overlay/Finale/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Выйти из игры"
+
+[node name="Storybook" parent="Overlay" instance=ExtResource("5_book")]
+visible = false
+
+[node name="Stairs" type="Node2D" parent="."]
+
+[node name="LowerSupport" type="Sprite2D" parent="Stairs"]
+position = Vector2(1630, 137)
+scale = Vector2(0.34, 1.26)
+self_modulate = Color(0.45, 0.41, 0.57, 1)
+texture = ExtResource("3_stone")
+centered = false
+
+[node name="UpperSupport" type="Sprite2D" parent="Stairs"]
+position = Vector2(1718, 95)
+scale = Vector2(0.38, 2.10)
+self_modulate = Color(0.45, 0.41, 0.57, 1)
+texture = ExtResource("3_stone")
+centered = false
+
+[node name="Lower" type="StaticBody2D" parent="Stairs"]
+position = Vector2(1658, 129)
+
+[node name="Stone" type="Sprite2D" parent="Stairs/Lower"]
+position = Vector2(-44, -5)
+scale = Vector2(0.583, 0.52)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("3_stone")
+centered = false
+
+[node name="Collision" type="CollisionShape2D" parent="Stairs/Lower"]
+shape = SubResource("Stair")
+one_way_collision = true
+one_way_collision_margin = 5.0
+
+[node name="Upper" type="StaticBody2D" parent="Stairs"]
+position = Vector2(1732, 89)
+
+[node name="Stone" type="Sprite2D" parent="Stairs/Upper"]
+position = Vector2(-44, -5)
+scale = Vector2(0.583, 0.60)
+self_modulate = Color(1, 0.92, 0.95, 1)
+texture = ExtResource("3_stone")
+centered = false
+
+[node name="Collision" type="CollisionShape2D" parent="Stairs/Upper"]
+shape = SubResource("Stair")
+one_way_collision = true
+one_way_collision_margin = 5.0
+
+[node name="Magic" type="Node2D" parent="."]
+z_index = 5
