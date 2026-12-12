@@ -45,15 +45,6 @@ func _ready() -> void:
 	_exit.pressed.connect(get_tree().quit)
 	if _display.chapters_unlocked:
 		_setup_chapters()
-	if _display.completed:
-		var read := Button.new()
-		read.name = "ReadBook"
-		read.theme = _display_settings.theme
-		read.text = "Читать книгу"
-		read.position = Vector2(439, 285)
-		read.size = Vector2(123, 30)
-		_buttons.add_child(read)
-		read.pressed.connect(_read_book.bind(read))
 	_back.pressed.connect(_hide_settings)
 	_resolution.add_item("Авто")
 	_resolution.set_item_metadata(0, Vector2i.ZERO)
@@ -66,20 +57,6 @@ func _ready() -> void:
 	else:
 		_continue_button.tooltip_text = CHAPTER_TITLES[_display.resume_scene]
 		_continue_button.grab_focus()
-
-
-func _read_book(button: Button) -> void:
-	var book = load("res://ui/storybook.tscn").instantiate()
-	add_child(book)
-	_buttons.hide()
-	$Music.stream_paused = true
-	book.closed.connect(func():
-		book.queue_free()
-		$Music.stream_paused = false
-		_buttons.show()
-		button.grab_focus()
-	)
-	book.open()
 
 
 func _start_game() -> void:
